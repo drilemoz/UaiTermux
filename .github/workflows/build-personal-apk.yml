@@ -81,37 +81,22 @@ jobs:
           python3 custom/tools/integrate.py \
             --termux upstream --manager custom/manager --build-number "$BUILD_NUMBER"
 
-      - name: Exigir assinatura privada e preparar keystore
+      - name: Compilar APK Android
         shell: bash
+        working-directory: upstream
         env:
+          TERMUX_SPLIT_APKS_FOR_DEBUG_BUILDS: '0'
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          for secret in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [[ -z "${!secret:-}" ]]; then
-              echo "::error::Secret de assinatura obrigatório não configurado: $secret"
-              exit 1
-            fi
-          done
-          export TM_KEYSTORE_FILE="$RUNNER_TEMP/termux-manager-signing.p12"
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$TM_KEYSTORE_FILE"
-          test -s "$TM_KEYSTORE_FILE"
-          chmod 600 "$TM_KEYSTORE_FILE"
-          # Path only, never write secret values into GITHUB_ENV or artifacts.
-          echo "TM_KEYSTORE_FILE=$TM_KEYSTORE_FILE" >> "$GITHUB_ENV"
-
-      - name: Compilar APK Android
-        shell: bash
-        working-directory: upstream
-        env:
-          TERMUX_SPLIT_APKS_FOR_DEBUG_BUILDS: '0'
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
+          source ../custom/tools/prepare_signing.sh
+          trap cleanup_signing EXIT
+          prepare_signing
+          mkdir -p ../build-metadata
+          printf 'Signing mode: %s\n' "$TM_SIGNING_MODE" > ../build-metadata/signing.txt
           chmod +x ./gradlew
           ./gradlew :app:assembleDebug --no-daemon --stacktrace
           APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f | head -n 1)"
@@ -140,6 +125,7 @@ jobs:
           path: |
             upstream/app/build/outputs/apk/debug/*.apk
             build-metadata/origins.txt
+            build-metadata/signing.txt
           if-no-files-found: error
 
       - name: Publicar apenas diagnóstico quando falhar

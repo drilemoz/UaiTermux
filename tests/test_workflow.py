@@ -29,22 +29,24 @@ class WorkflowRegressionTests(unittest.TestCase):
         self.assertIn("sdkmanager --install 'ndk;29.0.14206865' 'platforms;android-36' 'build-tools;36.0.0'", self.workflow)
 
     def test_version_sync(self):
-        self.assertEqual((ROOT/'BUILD_NUMBER').read_text().strip(),'7')
-        self.assertIn('0.1.0-alpha.7', (ROOT/'README.md').read_text())
-        self.assertIn('0.1.0-alpha.7', (ROOT/'CHANGELOG.md').read_text())
+        self.assertEqual((ROOT/'BUILD_NUMBER').read_text().strip(),'8')
+        self.assertIn('0.1.0-alpha.8', (ROOT/'README.md').read_text())
+        self.assertIn('0.1.0-alpha.8', (ROOT/'CHANGELOG.md').read_text())
 
     def test_status_and_workflow_metadata_sync(self):
         import json
         status = json.loads((ROOT / 'STATUS.json').read_text())
-        self.assertEqual(status['integration_build_number'], 7)
-        self.assertEqual(status['version'], '0.1.0-alpha.7')
+        self.assertEqual(status['integration_build_number'], 8)
+        self.assertEqual(status['version'], '0.1.0-alpha.8')
         self.assertEqual(status['confirmed_manager_manifest_version'], '1.0.143')
-        self.assertEqual(status['build_apk_version_code_expected'], 118007)
-        self.assertEqual(status['build_apk_version_name_expected'], '0.118.0+uai.7')
+        self.assertEqual(status['build_apk_version_code_expected'], 118008)
+        self.assertEqual(status['build_apk_version_name_expected'], '0.118.0+uai.8')
         self.assertIn('custom/manager', self.workflow)
 
     def test_signing_is_private_and_sources_are_pinned(self):
-        self.assertIn('Exigir assinatura privada', self.workflow)
+        self.assertIn('source ../custom/tools/prepare_signing.sh', self.workflow)
+        self.assertIn('trap cleanup_signing EXIT', self.workflow)
+        self.assertIn('prepare_signing', self.workflow)
         self.assertIn('KEYSTORE_BASE64', self.workflow)
         self.assertIn('apksigner" verify --verbose', self.workflow)
         self.assertIn('custom/manager/MANIFEST.json', self.workflow)

@@ -116,7 +116,8 @@ class TermuxTerminalExtraKeys {
             manager = work / "real_manager"
             import shutil
             shutil.copytree(ROOT / "manager", manager)
-            integrate.integrate(app, manager, 7)
+            integrate.integrate(app, manager, int((ROOT / "BUILD_NUMBER").read_text()))
+            self.assertIn('versionCode 118008', (app / "app/build.gradle").read_text())
             self.assertIn('withSessionsButton(extrakeys)',
                           (app / integrate.EXTRA_KEYS).read_text())
             self.assertIn('termux_manager_toolbar_background',

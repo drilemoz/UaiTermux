@@ -1,3 +1,10 @@
+## 0.1.0-alpha.8 — 2026-12-03
+
+- Corrige a interrupção da execução #1 por ausência de `KEYSTORE_BASE64`: modo de teste gera chave privada temporária quando nenhum Secret existe.
+- Mantém a assinatura permanente com os quatro Secrets; configuração parcial ou inválida continua falhando explicitamente.
+- Assinatura temporária não permite atualização entre execuções; chave e senha não são publicadas.
+- APK esperado: `0.118.0+uai.8`, versionCode `118008`; Manager 1.0.143 inalterado.
+
 ## 0.1.0-alpha.7 — 2026-12-03
 
 - Uai Termux: unifica a base Android alpha.6 com Manager 1.0.142, atualizado para 1.0.143, em `manager/`.

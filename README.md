@@ -1,4 +1,4 @@
-# Uai Termux | 0.1.0-alpha.7
+# Uai Termux | 0.1.0-alpha.8
 
 Projeto Android para gerar, pelo GitHub Actions, um APK privado do **Termux** com **TermuxManager 1.0.143** incorporado, nome de aplicativo **Uai Termux**, ícone azul de terminal + engrenagem e aparência padrão **PowerShell clássico**.
 
@@ -6,10 +6,10 @@ Projeto Android para gerar, pelo GitHub Actions, um APK privado do **Termux** co
 
 - **Nome visível no Android:** Uai Termux, inclusive traduções locais que declararem `application_name`.
 - **Package ID:** `com.termux` (mantido obrigatoriamente para compatibilidade com o bootstrap e caminhos Linux).
-- **Versão da integração:** `0.1.0-alpha.7` / `BUILD_NUMBER=7`.
+- **Versão da integração:** `0.1.0-alpha.8` / `BUILD_NUMBER=8`.
 - **Manager incorporado:** código editável em `manager/`, originado da versão 1.0.142 fornecida, atualizado para 1.0.143; 157 arquivos validados no manifesto.
 - **Termux base:** `termux/termux-app` no commit `8629e632fcb95da272221be327db653fb24befe9`, com `versionName` upstream `0.118.0` e `versionCode` upstream `118`, verificados no código.
-- **APK versionName:** `0.118.0+uai.7`; **versionCode:** `118007` (calculado na integração). Atualização in-place exige também mesma assinatura e package ID.
+- **APK versionName:** `0.118.0+uai.8`; **versionCode:** `118008` (calculado na integração). Atualização in-place exige também mesma assinatura e package ID.
 
 O código Android upstream é obtido pelo workflow no commit fixo. O componente Manager está em `manager/`; a integração valida o manifesto e incorpora seus arquivos no APK. Não existe segundo aplicativo nem snapshot duplicado.
 
@@ -74,10 +74,10 @@ O atalho `manager-autostart` oferece também `manager-autostart status`, `manage
 ## Compilar no GitHub Actions
 
 1. Crie ou atualize um repositório GitHub de preferência **privado**, mantendo os arquivos e a pasta `.github/workflows` na raiz.
-2. **Antes de executar o workflow, configure a assinatura privada**. São obrigatórios os Secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` e `KEY_PASSWORD`. O arquivo do keystore deve conter a chave privada e ser representado em Base64 numa única linha (JKS ou PKCS12). Não envie keystore ou Secrets ao repositório nem inclua nos ZIPs públicos.
+2. **Para atualizações entre versões, configure a assinatura privada permanente** com os quatro Secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` e `KEY_PASSWORD`. O arquivo do keystore deve conter a chave privada e ser representado em Base64 numa única linha (JKS ou PKCS12). Não envie keystore ou Secrets ao repositório nem inclua nos ZIPs públicos.
 3. Execute **Actions → Gerar Uai Termux APK → Run workflow** ou publique uma alteração na branch `main`.
 4. O workflow fixa o commit do Termux e confere o snapshot do Manager, prepara Android SDK 36/NDK 29, valida Python/Java/Bash, integra, compila `:app:assembleDebug`, verifica a assinatura usando `apksigner` e disponibiliza **Uai-Termux-APK-build-N** nos Artifacts em caso de sucesso.
-5. Caso falhe, consulte o log e o Artifact **Uai-Termux-DIAGNOSTICO-build-N**. Falta de Secrets faz o build **falhar intencionalmente**; nunca há fallback silencioso para `testkey_untrusted.jks`.
+5. Caso falhe, consulte o log e o Artifact **Uai-Termux-DIAGNOSTICO-build-N**. Sem nenhum dos quatro Secrets, o workflow gera uma chave privada temporária, exclusiva daquela execução, e produz um APK de teste. Se apenas alguns Secrets estiverem configurados, ou o keystore for inválido, o build falha com diagnóstico. Nunca é usada a chave pública `testkey_untrusted.jks`. O modo de assinatura consta em `signing.txt` no Artifact.
 
 Uma chave própria pode ser criada num ambiente protegido usando `keytool` (Java JDK), por exemplo:
 
@@ -87,7 +87,7 @@ keytool -genkeypair -keystore TermuxManager-privada.p12 -storetype PKCS12 \
 base64 -w 0 TermuxManager-privada.p12 > keystore-base64.txt
 ```
 
-Informe as senhas e alias reais apenas no GitHub Secrets. No **GitHub Manager** use **Repositório → Secrets → Importar** para importar um arquivo `.env` UTF-8 com os quatro valores, caso prefira, mas não guarde esse arquivo no GitHub. Salve um backup confiável da keystore: se perdê-la, os próximos APKs não atualizarão os anteriores. O workflow usa a tarefa `assembleDebug` com **chave privada personalizada**, não uma assinatura Debug pública.
+Informe as senhas e alias reais apenas no GitHub Secrets. No **GitHub Manager** use **Repositório → Secrets → Importar** para importar um arquivo `.env` UTF-8 com os quatro valores, caso prefira, mas não guarde esse arquivo no GitHub. Salve um backup confiável da keystore: se perdê-la, os próximos APKs não atualizarão os anteriores. O workflow usa `assembleDebug` com chave privada permanente (quatro Secrets) ou temporária (nenhum Secret), nunca uma assinatura Debug pública. A chave temporária é removida após a compilação e não é publicada. Cada execução sem Secrets usa uma nova chave: para instalar outro APK de teste, será necessário desinstalar a versão de assinatura diferente, perdendo os dados locais. Para evitar isso, configure os quatro Secrets desde a primeira instalação que pretende manter.
 
 ## Segurança na instalação
 
