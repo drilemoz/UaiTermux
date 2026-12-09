@@ -442,7 +442,7 @@ menu_principal() {
 # Fixed native routes; no eval, no shell text supplied by Android.
 painel_rota_valida() {
     case "$1" in
-        iguatama|alsistemas|ssh|projetos|execucao|arquivos|atualizacoes|ferramentas|configuracoes|ajuda|inicio) return 0 ;;
+        iguatama|alsistemas|iguatamaverificar|iguatamaatualizar|alverificar|alatualizar|servidortestar|servidorterminal|ssh|sshrequest|sshfinish|sshauthorize|sshdiagnose|sshreuse|sshrepair|sshrecover|sshadvanced|projetos|projetoabrir|projetoimportar|projetorestaurar|projetoorganizar|execucao|arquivos|arquivospasta|atualizacoes|atualizarapp|atualizarmanager|atualizacoesextras|ferramentas|configuracoes|ajuda|inicio|configaparencia|configpastas|configimportacao|configexecucao|configcomportamento|configfish|configatalhos|configgithub|diagambiente|diagmanager|diagprojetos|diagtermux|diagresumo|diagandroid|diagnosticos) return 0 ;;
         *) return 1 ;;
     esac
 }
@@ -451,13 +451,50 @@ painel_abrir_rota() {
     case "$1" in
         iguatama) menu_aws_meusite ;;
         alsistemas) menu_aws_alsistemas ;;
+        iguatamaverificar) meusite_executar_atalho --check || warn "Verificação falhou."; pause ;;
+        iguatamaatualizar) meusite_executar_atalho --update || warn "Atualização não concluída. Consulte o log indicado acima."; pause ;;
+        alverificar) aws_diagnosticar || true ;;
+        alatualizar) aws_atualizar_alsistemas || true ;;
+        servidortestar) ssh_help_diagnose || true; pause ;;
+        servidorterminal) aws_abrir_terminal || true ;;
         ssh) menu_ssh_easy ;;
+        sshrequest) ssh_easy_request || true; pause ;;
+        sshfinish) ssh_easy_finish || true; pause ;;
+        sshauthorize) ssh_easy_authorize || true; pause ;;
+        sshdiagnose) ssh_help_diagnose || true; pause ;;
+        sshreuse) ssh_help_reuse_key || true; pause ;;
+        sshrepair) ssh_help_repair_permissions || true; pause ;;
+        sshrecover) ssh_help_no_device; pause ;;
+        sshadvanced) aws_configurar || true ;;
         projetos) menu_projetos_inicio ;;
+        projetoabrir) projeto_nativo_abrir "${2:-}" || true ;;
+        projetoimportar) importar_projeto || true ;;
+        projetorestaurar) menu_restaurar_backup_projeto ;;
+        projetoorganizar) menu_exclusao_painel ;;
         execucao) menu_processos_ativos ;;
         arquivos) menu_explorer ;;
+        arquivospasta) explorer_nativo_pasta "${2:-}" || { warn "Pasta não disponível. Abra o explorador completo."; pause; } ;;
         atualizacoes) atualizar_manager_local ;;
+        atualizarapp) uai_release_direct app ;;
+        atualizarmanager) uai_release_direct manager ;;
+        atualizacoesextras) atualizar_manager_avancado ;;
         ferramentas) menu_ferramentas_inicio ;;
         configuracoes) menu_configuracoes ;;
+        configaparencia) menu_config_aparencia ;;
+        configpastas) menu_config_caminhos ;;
+        configimportacao) menu_config_importacao ;;
+        configexecucao) menu_config_execucao ;;
+        configcomportamento) menu_config_comportamento ;;
+        configfish) menu_config_fish ;;
+        configatalhos) menu_atalhos_manager ;;
+        configgithub) menu_github_global ;;
+        diagambiente) verificar_ambiente_termux ;;
+        diagmanager) menu_erros_manager ;;
+        diagprojetos) menu_logs_projetos ;;
+        diagtermux) menu_logs_termux ;;
+        diagresumo) status_central_diagnosticos; pause ;;
+        diagandroid) coletar_android_shizuku ;;
+        diagnosticos) menu_central_diagnosticos ;;
         ajuda) menu_ajuda_guiada ;;
         inicio) menu_principal ;;
         *) return 2 ;;
@@ -465,12 +502,14 @@ painel_abrir_rota() {
 }
 
 main() {
-    local rota=""
+    local rota="" projeto="" precisa_argumento=false
     if [ "${1:-}" = --painel ]; then
-        if [ "$#" -ne 2 ] || ! painel_rota_valida "${2:-}"; then
+        case "${2:-}" in projetoabrir|arquivospasta) precisa_argumento=true ;; esac
+        if ! painel_rota_valida "${2:-}" || { [ "$precisa_argumento" = true ] && [ "$#" -ne 3 ]; } || { [ "$precisa_argumento" = false ] && [ "$#" -ne 2 ]; }; then
             printf '%s\n' 'Opção do painel inválida.' >&2; return 2
         fi
         rota="$2"
+        projeto="${3:-}"
         MANAGER_PAINEL_NATIVO=true
     fi
     garantir_cwd_existente || { printf 'Erro: não foi possível recuperar um diretório de trabalho válido.\n' >&2; exit 1; }
@@ -509,7 +548,7 @@ main() {
         verificar_atualizacoes_ao_iniciar || true
     fi
     if [ -n "$rota" ]; then
-        painel_abrir_rota "$rota"
+        painel_abrir_rota "$rota" "$projeto"
     else
         menu_principal
     fi

@@ -338,6 +338,14 @@ def integrate(upstream: Path, manager: Path, build_number: int) -> None:
             if not panel.is_file():
                 raise RuntimeError("Missing native Manager panel")
             copies[upstream / APP_JAVA / panel.name] = panel
+            metadata = ROOT / "integration/UaiUpdateMetadata.java"
+            if not metadata.is_file():
+                raise RuntimeError("Missing native update metadata")
+            copies[upstream / APP_JAVA / metadata.name] = metadata
+            browser = ROOT / "integration/UaiFileBrowser.java"
+            if not browser.is_file():
+                raise RuntimeError("Missing native file browser")
+            copies[upstream / APP_JAVA / browser.name] = browser
         for icon_file in images:
             copies[upstream / 'app/src/main/res' / icon_file.relative_to(brand)] = icon_file
         for xml_file in brand.rglob('*.xml'):

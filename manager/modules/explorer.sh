@@ -340,3 +340,26 @@ menu_explorer() {
         esac
     done
 }
+
+# Entrada do painel gráfico: valida novamente a pasta após adquirir o bloqueio.
+# O explorador clássico continua disponível e conserva todas as confirmações.
+explorer_nativo_pasta() {
+    local path="${1:-}" abs root rel origem
+    [[ "$path" = /* && "$path" != *$'\n'* && "$path" != *$'\r'* ]] || return 1
+    abs="$(realpath -e -- "$path" 2>/dev/null)" || return 1
+    [ "$abs" = "$path" ] && [ -d "$abs" ] && [ -r "$abs" ] || return 1
+    for origem in "$HOME" "$HOME/storage/downloads" "$HOME/storage/shared"; do
+        root="$(realpath -e -- "$origem" 2>/dev/null)" || continue
+        [ -d "$root" ] || continue
+        if [ "$abs" = "$root" ]; then
+            EXPLORER_DIR="$abs"; menu_explorer; return
+        fi
+        case "$abs" in
+            "$root/"*)
+                rel="${abs#"$root/"}"
+                case "/$rel/" in */.*) continue ;; esac
+                EXPLORER_DIR="$abs"; menu_explorer; return ;;
+        esac
+    done
+    return 1
+}

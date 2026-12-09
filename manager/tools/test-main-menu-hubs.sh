@@ -4,7 +4,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT_DIR/modules/app.sh"
 source "$ROOT_DIR/modules/ui.sh"
 # Stub operations; test actual menu routing and rendering without touching Android or AWS.
-MANAGER_VERSION=1.0.150
+MANAGER_VERSION=1.0.153
 C_BOLD= C_RESET= C_DIM= C_CYAN=
 ui_buffer_flush() { :; }
 tela_limpar() { :; }

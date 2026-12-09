@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 ###############################################################################
-# manager.sh — Gerenciador de Projetos para Termux — Versão 1.0.150
+# manager.sh — Gerenciador de Projetos para Termux — Versão 1.0.156
 #
 # Gerencia importação, listagem, teste (detecção de stack + instalação
 # automática de dependências) e execução de projetos frontend/backend
@@ -19,7 +19,7 @@ if ! pwd -P >/dev/null 2>&1; then
     cd "${HOME:-/}" 2>/dev/null || cd /
 fi
 
-MANAGER_VERSION="1.0.150"
+MANAGER_VERSION="1.0.156"
 MANAGER_DEVELOPER="Adriedson Aparecido Lemos"
 MANAGER_REPOSITORY="https://github.com/drilemoz/UaiTermux"
 MANAGER_LICENSE="Uso livre conforme o repositório"
@@ -89,6 +89,17 @@ recuperar_atualizacao_interrompida() {
     printf 'Backup anterior recuperado. Recarregando o Manager...\n' >&2
     return 0
 }
+
+# Consulta isolada e somente leitura: não inicia setup, lock, logs ou atualizações.
+if [ "${1:-}" = --listar-projetos-nativo ]; then
+    [ "$#" -eq 1 ] || exit 2
+    [ ! -e "$HOME/Painel/.manager.lock" ] && [ ! -e "$BASE_DIR/.updates/.pending-update" ] || exit 3
+    source "$MODULES_DIR/core.sh"
+    source "$MODULES_DIR/runtime_detect.sh"
+    source "$MODULES_DIR/projects.sh"
+    projetos_nativo_listar
+    exit 0
+fi
 
 # Atalhos gráficos nunca entram na recuperação enquanto outro Manager opera.
 if [ "${1:-}" = --painel ] && [ -d "$HOME/Painel/.manager.lock" ]; then

@@ -112,3 +112,20 @@ uai_release_menu() {
         esac
     done
 }
+
+# Ações fixas do painel gráfico: consultar novamente antes de qualquer download.
+uai_release_direct() {
+    case "$1" in app|manager) ;; *) return 2 ;; esac
+    ui_buffer_flush 2>/dev/null || true
+    printf '\nConsultando versões publicadas...\n'
+    if ! uai_release_query; then
+        warn 'Não há Release compatível disponível ou a conexão falhou.'
+        info 'Abra a central de atualizações para usar um ZIP.'
+        pause
+        return 0
+    fi
+    case "$1" in
+        app) uai_release_apk_install ;;
+        manager) uai_release_manager_install ;;
+    esac
+}

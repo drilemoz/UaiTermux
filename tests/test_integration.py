@@ -121,8 +121,10 @@ class TermuxTerminalExtraKeys {
             shutil.copytree(ROOT / "manager", manager)
             integrate.integrate(app, manager, int((ROOT / "BUILD_NUMBER").read_text()))
             self.assertTrue((app / integrate.APP_JAVA / 'UaiManagerPanel.java').is_file())
+            self.assertTrue((app / integrate.APP_JAVA / 'UaiUpdateMetadata.java').is_file())
+            self.assertTrue((app / integrate.APP_JAVA / 'UaiFileBrowser.java').is_file())
             self.assertIn('UaiManagerPanel.show(mActivity, mTermuxTerminalSessionActivityClient)', (app / integrate.EXTRA_KEYS).read_text())
-            self.assertIn('versionCode 118015', (app / "app/build.gradle").read_text())
+            self.assertIn('versionCode 118021', (app / "app/build.gradle").read_text())
             self.assertIn('withSessionsButton(extrakeys)',
                           (app / integrate.EXTRA_KEYS).read_text())
             self.assertIn('termux_manager_toolbar_background',
@@ -131,7 +133,7 @@ class TermuxTerminalExtraKeys {
             with zipfile.ZipFile(app / integrate.ASSET) as bundled:
                 self.assertEqual(set(index), set(bundled.namelist()))
                 release = json.loads(bundled.read('MANIFEST.json'))
-                self.assertEqual(release['version'], '1.0.150')
+                self.assertEqual(release['version'], '1.0.156')
                 self.assertEqual(len(release['files']), 160)
                 self.assertIn('modules/runtime_processes.sh', bundled.namelist())
                 self.assertIn('modules/import_wizard.sh', bundled.namelist())

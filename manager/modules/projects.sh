@@ -159,6 +159,47 @@ descobrir_entradas() {
 # ============================================================================
 # LISTAGEM
 # ============================================================================
+# Native project list: NUL-delimited path/name pairs, no writes or project execution.
+projeto_nativo_caminho_seguro() {
+    local caminho="$1" base real
+    [[ "$caminho" != *'|'* && "$caminho" != *$'\n'* && "$caminho" != *$'\r'* ]] || return 1
+    [ -d "$caminho" ] && [ ! -L "$caminho" ] || return 1
+    base=$(realpath -- "$PAINEL_DIR") || return 1
+    real=$(realpath -- "$caminho") || return 1
+    [[ "$real" = "$base" || "$real" = "$base/"* ]]
+}
+
+projetos_nativo_listar() {
+    local entrada caminho nome total=0
+    descobrir_entradas
+    for entrada in "${PROJETOS_ENCONTRADOS[@]}"; do
+        caminho="${entrada%%|*}"
+        # A name containing the legacy separator is not an unambiguous entry.
+        [[ "${entrada#*|}" != *'|'* ]] || continue
+        projeto_nativo_caminho_seguro "$caminho" || continue
+        nome_amigavel_projeto "$caminho"
+        nome=$(printf '%s' "$NOME_PROJETO" | tr -d '[:cntrl:]')
+        printf '%s\0%s\0' "$caminho" "${nome:-$(basename "$caminho")}"
+        total=$((total+1))
+        if (( total >= 500 )); then break; fi
+    done
+}
+
+projeto_nativo_abrir() {
+    local escolhido="$1" entrada
+    descobrir_entradas
+    for entrada in "${PROJETOS_ENCONTRADOS[@]}"; do
+        [[ "${entrada#*|}" != *'|'* ]] || continue
+        if [ "${entrada%%|*}" = "$escolhido" ] && projeto_nativo_caminho_seguro "$escolhido"; then
+            tela_projeto "$escolhido"
+            return 0
+        fi
+    done
+    warn "Projeto não encontrado ou fora do Painel. Atualize a lista gráfica."
+    pause
+    return 1
+}
+
 # LISTAGEM (somente visualização)
 # ============================================================================
 
@@ -207,7 +248,11 @@ diretorio_metadados_projetos() {
 
 arquivo_apelido_projeto() {
     local projeto="$1" chave
-    diretorio_metadados_projetos || return 1
+    if [ "${2:-}" = somente-leitura ]; then
+        PROJECT_METADATA_DIR="$HOME/.termux-manager/projects"
+    else
+        diretorio_metadados_projetos || return 1
+    fi
     if comando_existe sha256sum; then
         chave=$(printf '%s' "$projeto" | sha256sum | awk '{print $1}')
     else
@@ -219,7 +264,7 @@ arquivo_apelido_projeto() {
 ler_apelido_projeto() {
     local projeto="$1"
     APELIDO_PROJETO=""
-    arquivo_apelido_projeto "$projeto" || return 1
+    arquivo_apelido_projeto "$projeto" somente-leitura || return 1
     [ -f "$ARQUIVO_APELIDO_PROJETO" ] || return 0
     IFS= read -r APELIDO_PROJETO < "$ARQUIVO_APELIDO_PROJETO" || true
 }

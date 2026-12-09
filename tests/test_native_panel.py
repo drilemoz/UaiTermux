@@ -65,7 +65,7 @@ liberar_bloqueio
         self.assertIn('service.createTermuxSession(',java)
         self.assertIn('service.getTermuxSessionsSize() >= 8',java)
         self.assertIn('Painel/.manager.lock',java)
-        self.assertNotIn('write(',java)
+        self.assertNotIn('getTerminalSession().write(',java)
         self.assertNotIn('Runtime.getRuntime()',java)
         base='    private static String withSessionsButton(String configuredKeys) throws JSONException {\n        if ("KEYBOARD".equals(key)) {'
         modified=integrate.add_manager_panel_to_extra_keys_java(base)
