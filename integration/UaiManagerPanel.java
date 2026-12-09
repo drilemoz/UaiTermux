@@ -45,53 +45,171 @@ public final class UaiManagerPanel {
         return Math.round(n * a.getResources().getDisplayMetrics().density);
     }
 
+    private static final String HOME_PREFS = "uai_native_home";
+    private static final String START_HOME = "start_home";
+    private static final int[] HOME_ICONS = {
+        android.R.drawable.ic_menu_compass, android.R.drawable.ic_menu_manage,
+        android.R.drawable.ic_lock_lock, android.R.drawable.ic_menu_agenda,
+        android.R.drawable.ic_menu_view, android.R.drawable.ic_menu_save,
+        android.R.drawable.ic_menu_rotate, android.R.drawable.ic_menu_preferences,
+        android.R.drawable.ic_menu_manage, android.R.drawable.ic_menu_help,
+        android.R.drawable.ic_menu_more
+    };
+
+    /** Start the normal login shell without the bundled Bash Manager autostart in this session. */
+    public static boolean startHome(TermuxActivity a, TermuxTerminalSessionActivityClient client) {
+        if (a.isFinishing() || a.isDestroyed() || !a.isVisible() || client == null) return false;
+        if (!a.getSharedPreferences(HOME_PREFS, 0).getBoolean(START_HOME, true)) return false;
+        File home = new File(a.getFilesDir(), "home");
+        if (nativeBusy() || new File(home, "Painel/.manager.lock").exists() || managerVersion(a) == null) return false;
+        TermuxService service = a.getTermuxService();
+        if (service == null || service.getTermuxSessionsSize() != 0) return false;
+        File env = new File(a.getFilesDir(), "usr/bin/env");
+        File login = new File(a.getFilesDir(), "usr/bin/login");
+        if (!env.canExecute() || !login.canExecute()) return false;
+        TermuxSession session = service.createTermuxSession(env.getAbsolutePath(),
+            new String[] {"TERMUX_MANAGER_DISABLE_AUTOSTART=1", login.getAbsolutePath()}, null,
+            a.getProperties().getDefaultWorkingDirectory(), false, null);
+        if (session == null) return false;
+        client.setCurrentSession(session.getTerminalSession());
+        a.getDrawer().closeDrawers();
+        show(a, client);
+        return true;
+    }
+
+    private static TextView homeText(TermuxActivity a, String text, int sp, boolean bold) {
+        TextView view = new TextView(a);
+        view.setText(text);
+        view.setTextSize(sp);
+        if (bold) view.setTypeface(null, android.graphics.Typeface.BOLD);
+        return view;
+    }
+
+    private static void homeSection(TermuxActivity a, LinearLayout body, String label) {
+        TextView heading = homeText(a, label, 17, true);
+        heading.setPadding(0, dp(a, 14), 0, dp(a, 6));
+        body.addView(heading);
+    }
+
+    private static void homeCards(TermuxActivity a, TermuxTerminalSessionActivityClient client,
+                                  android.app.Dialog dialog, LinearLayout body, int columns, int... indices) {
+        LinearLayout row = null;
+        android.content.SharedPreferences prefs = a.getSharedPreferences(HOME_PREFS, 0);
+        boolean icons = prefs.getBoolean("home_icons", true);
+        boolean descriptions = prefs.getBoolean("home_descriptions", true);
+        for (int i = 0; i < indices.length; i++) {
+            int index = indices[i];
+            String[] action = ACTIONS[index];
+            if (i % columns == 0) {
+                row = new LinearLayout(a);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            }
+            LinearLayout tile = new LinearLayout(a);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setPadding(dp(a,12), dp(a,12), dp(a,12), dp(a,12));
+            tile.setMinimumHeight(dp(a, descriptions ? 104 : icons ? 80 : 48));
+            TextView title = homeText(a, action[0], 16, true);
+            int textColor = title.getCurrentTextColor();
+            android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
+            surface.setColor((textColor & 0x00ffffff) | 0x0c000000);
+            surface.setCornerRadius(dp(a, 12));
+            surface.setStroke(dp(a, 1), (textColor & 0x00ffffff) | 0x24000000);
+            tile.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf((textColor & 0x00ffffff) | 0x30000000), surface, null));
+            if (icons) {
+                android.widget.ImageView icon = new android.widget.ImageView(a);
+                icon.setImageResource(HOME_ICONS[index]);
+                icon.setColorFilter(textColor);
+                tile.addView(icon, new LinearLayout.LayoutParams(dp(a,26), dp(a,26)));
+            }
+            title.setPadding(0, dp(a,5), 0, dp(a,3));
+            tile.addView(title);
+            if (descriptions)
+                tile.addView(homeText(a, action[1], 13, false));
+            tile.setContentDescription(action[0] + ". " + action[1]);
+            tile.setFocusable(true);
+            tile.setOnClickListener(v -> navigate(a, client, dialog, action[2]));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMargins(dp(a,3), dp(a,3), dp(a,3), dp(a,3));
+            row.addView(tile, lp);
+            if (i == indices.length - 1 && (i + 1) % columns != 0) {
+                for (int j = (i + 1) % columns; j < columns; j++)
+                    row.addView(new android.view.View(a), new LinearLayout.LayoutParams(0, 1, 1));
+            }
+        }
+    }
+
     public static void show(TermuxActivity activity, TermuxTerminalSessionActivityClient client) {
-        if (activity.isFinishing()) return;
+        if (activity.isFinishing() || activity.isDestroyed()) return;
+        android.app.Dialog dialog = new android.app.Dialog(activity);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        LinearLayout shell = new LinearLayout(activity);
+        shell.setOrientation(LinearLayout.VERTICAL);
+        shell.setPadding(dp(activity,16), dp(activity,12), dp(activity,16), dp(activity,8));
+        TextView title = homeText(activity, "Uai Termux", 26, true);
+        shell.addView(title);
+        ScrollView scroll = new ScrollView(activity);
+        scroll.setFillViewport(true);
+        shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(activity, 16), dp(activity, 8), dp(activity, 16), dp(activity, 12));
-        TextView intro = new TextView(activity);
-        intro.setText("Escolha o que deseja fazer. A ferramenta abre no terminal e mantém as confirmações de segurança.");
-        intro.setPadding(0, 0, 0, dp(activity, 12));
-        body.addView(intro);
-        ScrollView scroll = new ScrollView(activity);
         scroll.addView(body);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("Uai Termux • Manager")
-            .setView(scroll).setNegativeButton("Voltar ao terminal", null).create();
-        for (String[] action : ACTIONS) {
-            Button button = new Button(activity);
-            button.setAllCaps(false);
-            button.setText(action[0] + "\n" + action[1]);
-            button.setMinHeight(dp(activity, 60));
-            button.setContentDescription(action[0] + ". " + action[1]);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.bottomMargin = dp(activity, 4);
-            body.addView(button, params);
-            button.setOnClickListener(v -> {
-                if ("atualizacoes".equals(action[2])) {
-                    dialog.dismiss();
-                    showUpdates(activity, client);
-                } else if ("iguatama".equals(action[2]) || "alsistemas".equals(action[2])) {
-                    dialog.dismiss();
-                    showServer(activity, client, action[2]);
-                } else if ("ssh".equals(action[2])) {
-                    dialog.dismiss();
-                    showSsh(activity, client, () -> show(activity, client));
-                } else if ("projetos".equals(action[2])) {
-                    dialog.dismiss();
-                    showProjects(activity, client);
-                } else if ("arquivos".equals(action[2])) {
-                    dialog.dismiss();
-                    showFileRoots(activity, client);
-                } else if ("configuracoes".equals(action[2])) {
-                    dialog.dismiss(); showSettings(activity, client);
-                } else if ("ajuda".equals(action[2])) {
-                    dialog.dismiss(); showHelp(activity, client);
-                } else if (open(activity, client, action[2])) dialog.dismiss();
-            });
-        }
+        body.addView(homeText(activity, "O que você quer fazer hoje?", 15, false));
+        String version = managerVersion(activity);
+        boolean busy = nativeBusy() || new File(activity.getFilesDir(), "home/Painel/.manager.lock").exists();
+        TextView status = homeText(activity, busy ? "Manager em uso — volte ao terminal para continuar."
+            : version == null ? "Manager ainda não identificado." : "Manager " + version, 13, false);
+        status.setPadding(0, dp(activity,8), 0, dp(activity,4));
+        body.addView(status);
+        int width = activity.getResources().getConfiguration().screenWidthDp;
+        float font = activity.getResources().getConfiguration().fontScale;
+        int columns = width >= 600 && font <= 1.2f ? 3 : width >= 360 && font <= 1.3f ? 2 : 1;
+        homeSection(activity, body, "Acesso rápido");
+        homeCards(activity, client, dialog, body, columns, 3, 5, 6, 2);
+        homeSection(activity, body, "Servidores");
+        homeCards(activity, client, dialog, body, columns, 0, 1);
+        homeSection(activity, body, "Gerenciar");
+        homeCards(activity, client, dialog, body, columns, 4, 7, 8, 9, 10);
+        android.widget.Switch startup = new android.widget.Switch(activity);
+        startup.setText("Mostrar início em novas sessões do aplicativo");
+        startup.setMinHeight(dp(activity,48));
+        android.content.SharedPreferences prefs = activity.getSharedPreferences(HOME_PREFS, 0);
+        startup.setChecked(prefs.getBoolean(START_HOME, true));
+        startup.setOnCheckedChangeListener((button, checked) -> prefs.edit().putBoolean(START_HOME, checked).apply());
+        body.addView(startup);
+        body.addView(homeText(activity, "Ao abrir o aplicativo sem sessões existentes, o início será exibido. Algumas ferramentas ainda usam o terminal.", 13, false));
+        Button terminal = new Button(activity);
+        terminal.setAllCaps(false);
+        terminal.setText("Abrir terminal");
+        terminal.setMinHeight(dp(activity,48));
+        terminal.setOnClickListener(v -> dialog.dismiss());
+        shell.addView(terminal, new LinearLayout.LayoutParams(-1,-2));
+        dialog.setContentView(shell);
         dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+            dialog.getWindow().setLayout(-1, -1);
+        }
+    }
+
+    private static void navigate(TermuxActivity activity, TermuxTerminalSessionActivityClient client,
+                                 android.app.Dialog dialog, String route) {
+        if ("atualizacoes".equals(route)) {
+            dialog.dismiss(); showUpdates(activity, client);
+        } else if ("iguatama".equals(route) || "alsistemas".equals(route)) {
+            dialog.dismiss(); showServer(activity, client, route);
+        } else if ("ssh".equals(route)) {
+            dialog.dismiss(); showSsh(activity, client, () -> show(activity, client));
+        } else if ("projetos".equals(route)) {
+            dialog.dismiss(); showProjects(activity, client);
+        } else if ("arquivos".equals(route)) {
+            dialog.dismiss(); showFileRoots(activity, client);
+        } else if ("configuracoes".equals(route)) {
+            dialog.dismiss(); showSettings(activity, client);
+        } else if ("ajuda".equals(route)) {
+            dialog.dismiss(); showHelp(activity, client);
+        } else if (open(activity, client, route)) dialog.dismiss();
     }
 
     private static boolean hasSettingsRoutes(TermuxActivity a) {
@@ -111,7 +229,25 @@ public final class UaiManagerPanel {
         boolean direct = hasSettingsRoutes(a);
         LinearLayout body = sshBody(a);
         AlertDialog dialog = preferencesDialog(a, "Configurações", body, () -> show(a,client));
-        sshText(a, body, "Escolha o que deseja ajustar. As mudanças são feitas no terminal, com as confirmações habituais.");
+        String installed = managerVersion(a);
+        boolean nativeSettings = UaiUpdateMetadata.validVersion(installed) && UaiUpdateMetadata.compare(installed, "1.0.161") >= 0;
+        Runnable back = () -> showSettings(a,client);
+        Button appearance = updateButton(a,body,"Aparência do início do aplicativo");
+        appearance.setOnClickListener(v -> {dialog.dismiss(); UaiSettingsNative.appearance(a,back);});
+        if (nativeSettings) {
+            sshText(a,body,"Ajuste as preferências sem abrir o terminal. Operações avançadas continuam disponíveis no menu clássico.");
+            String[] groups = {"Aparência do Manager", "Importação e caminhos", "Execução de projetos", "Comportamento e atualizações", "Branch padrão do GitHub"};
+            for (int i=0;i<groups.length;i++) {
+                final int group=i;
+                Button b=updateButton(a,body,groups[i]);
+                b.setOnClickListener(v -> {dialog.dismiss(); UaiSettingsNative.edit(a,group,back);});
+            }
+            Button paths=updateButton(a,body,"Consultar pastas e caminhos");
+            paths.setOnClickListener(v -> {dialog.dismiss(); UaiSettingsNative.paths(a,back);});
+            Button ssh=updateButton(a,body,"Endereço, porta e chave do servidor");
+            ssh.setOnClickListener(v -> {dialog.dismiss(); showSsh(a,client,back);});
+            sshText(a,body,"Ferramentas avançadas (terminal)");
+        } else sshText(a,body,"Atualize o Manager para editar as preferências graficamente. O menu clássico continua disponível.");
         String[][] options = {
             {"Aparência — cores, ícones e menus", "configaparencia"},
             {"Pastas e caminhos — projetos e Downloads", "configpastas"},
@@ -122,7 +258,10 @@ public final class UaiManagerPanel {
             {"Atalhos do Manager", "configatalhos"},
             {"GitHub — conta e repositórios", "configgithub"}
         };
-        for (String[] option : options) serverButton(a,client,body,dialog,option[0],direct ? option[1] : "configuracoes");
+        for (String[] option : options) {
+            if (nativeSettings && !option[1].matches("configfish|configatalhos|configgithub")) continue;
+            serverButton(a,client,body,dialog,option[0],direct ? option[1] : "configuracoes");
+        }
         Button diag = updateButton(a,body,"Problemas e relatórios");
         diag.setOnClickListener(v -> { dialog.dismiss(); showDiagnostics(a,client,() -> showSettings(a,client)); });
         serverButton(a,client,body,dialog,"Mais configurações e manutenção", "configuracoes");
@@ -187,10 +326,76 @@ public final class UaiManagerPanel {
         dialog.show();
     }
 
+    // The native SSH, settings and file writers must not overlap after Activity recreation.
+    static final java.util.concurrent.atomic.AtomicBoolean NATIVE_BUSY = new java.util.concurrent.atomic.AtomicBoolean();
+    private static final java.util.concurrent.atomic.AtomicBoolean FILE_BUSY = NATIVE_BUSY;
+    static boolean nativeBusy() { return NATIVE_BUSY.get(); }
+    private static File clipboardRoot;
+    private static List<File> clipboardFiles = new ArrayList<>();
+    private static boolean clipboardMove;
+    private interface FileWork { void run() throws Exception; }
+    private static void fileWork(TermuxActivity a, AlertDialog parent, FileWork work, Runnable success, Runnable refresh) {
+        if (new File(a.getFilesDir(),"home/Painel/.manager.lock").exists()) { message(a,"Manager ocupado","Encerre a operação do Manager antes de alterar arquivos."); return; }
+        if (!FILE_BUSY.compareAndSet(false,true)) { message(a,"Aguarde","Há uma operação gráfica em andamento."); return; }
+        AlertDialog wait = new AlertDialog.Builder(a).setTitle("Processando arquivos…")
+            .setMessage("Mantenha o aplicativo aberto até a conclusão.").setCancelable(false).create();
+        wait.show();
+        new Thread(() -> {
+            String error=null;
+            try { work.run(); } catch(Exception e) { error=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage(); }
+            finally { FILE_BUSY.set(false); }
+            final String failure=error;
+            a.runOnUiThread(() -> {
+                if(a.isFinishing() || a.isDestroyed()) return;
+                wait.dismiss();
+                if(!parent.isShowing()) return;
+                if(failure==null) { if(success!=null) success.run(); }
+                else message(a,"Operação não concluída",failure+"\nConfira a lista: alguns itens podem já ter sido processados.");
+                if(refresh!=null) refresh.run();
+            });
+        },"uai-file-operation").start();
+    }
+    private interface NameWork { void run(String name); }
+    private static void fileName(TermuxActivity a,String title,String initial,NameWork action) {
+        EditText input=new EditText(a); input.setSingleLine(true); input.setText(initial); input.setSelectAllOnFocus(true);
+        LinearLayout body=sshBody(a); body.addView(input);
+        AlertDialog d=new AlertDialog.Builder(a).setTitle(title).setView(body).setNegativeButton("Cancelar",null).setPositiveButton("Confirmar",null).create();
+        d.show(); d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String name=input.getText().toString();
+            try { UaiFileOperations.name(name); if(name.startsWith(".")) throw new java.io.IOException("Nome oculto"); }
+            catch(Exception e) { input.setError("Use um nome visível, sem barras."); return; }
+            d.dismiss(); action.run(name);
+        });
+    }
+    private static void fileConfirm(TermuxActivity a,String title,String detail,Runnable action) {
+        new AlertDialog.Builder(a).setTitle(title).setMessage(detail).setNegativeButton("Cancelar",null)
+            .setPositiveButton("Confirmar",(d,w)->action.run()).show();
+    }
+    private static void importZip(TermuxActivity a,AlertDialog parent,File home,File root,File current,Runnable refresh) {
+        File downloads;
+        try {
+            downloads=new File(home,"storage/downloads").getCanonicalFile();
+            File expected=new File(android.os.Environment.getExternalStorageDirectory().getCanonicalFile(),"Download");
+            if(!downloads.equals(expected)) throw new java.io.IOException("Downloads indisponível");
+            UaiFileBrowser.directory(downloads,downloads);
+        } catch(Exception e) { message(a,"Downloads indisponível","Conceda acesso ao armazenamento ou use o explorador clássico."); return; }
+        // Listing runs on worker even when Downloads contains many files.
+        final List<File> zips=new ArrayList<>();
+        fileWork(a,parent,()->{for(UaiFileBrowser.Entry entry:UaiFileBrowser.list(downloads,downloads).entries)
+            if(!entry.folder&&entry.file.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) zips.add(entry.file);},()->{
+            if(zips.isEmpty()) { message(a,"Importar ZIP","Nenhum ZIP encontrado em Downloads."); return; }
+            String[] names=new String[zips.size()]; for(int i=0;i<names.length;i++) names[i]=zips.get(i).getName();
+            new AlertDialog.Builder(a).setTitle("Importar ZIP de Downloads").setItems(names,(d,w)->{
+                File zip=zips.get(w); fileName(a,"Extrair em nova pasta",zip.getName().substring(0,zip.getName().length()-4),n ->
+                    fileWork(a,parent,()->UaiFileOperations.extract(downloads,zip,root,current,home,n),()->Toast.makeText(a,"ZIP importado",Toast.LENGTH_SHORT).show(),refresh));
+            }).setNegativeButton("Cancelar",null).show();
+        },null);
+    }
+
     private static void showFileRoots(TermuxActivity a, TermuxTerminalSessionActivityClient client) {
         if (a.isFinishing() || a.isDestroyed()) return;
         LinearLayout body = sshBody(a);
-        sshText(a, body, "Escolha onde procurar. A lista não abre nem altera o conteúdo dos arquivos.");
+        sshText(a, body, "Escolha onde procurar, organizar ou importar seus arquivos.");
         AlertDialog dialog = new AlertDialog.Builder(a).setTitle("Meus arquivos")
             .setView(body).setNegativeButton("Voltar", (d,w) -> show(a,client)).create();
         File home = new File(a.getFilesDir(), "home");
@@ -243,10 +448,50 @@ public final class UaiManagerPanel {
         refresh.setOnClickListener(v -> { dialog.dismiss(); showFiles(a,client,label,root,current); });
         String version = managerVersion(a);
         boolean direct = UaiUpdateMetadata.validVersion(version) && UaiUpdateMetadata.compare(version,"1.0.155") >= 0;
-        Button manage = updateButton(a, body, direct ? "Copiar, mover, renomear ou excluir nesta pasta" : "Explorador completo no terminal");
+        Button manage = updateButton(a, body, direct ? "Copiar, mover, renomear ou excluir nesta pasta (terminal clássico)" : "Explorador completo no terminal");
         manage.setEnabled(false);
         manage.setOnClickListener(v -> { if (direct ? open(a,client,"arquivospasta",current.getPath()) : open(a,client,"arquivos")) dialog.dismiss(); });
         List<UaiFileBrowser.Entry> entries = new ArrayList<>(); int[] page = {0}; boolean[] limited = {false};
+        java.util.LinkedHashSet<File> selected=new java.util.LinkedHashSet<>();
+        File home=new File(a.getFilesDir(),"home");
+        Runnable reload=()->{ if(dialog.isShowing()) { dialog.dismiss(); showFiles(a,client,label,root,current); } };
+        boolean nativeOps=android.os.Build.VERSION.SDK_INT>=26;
+        Button create=updateButton(a,body,"Nova pasta"); create.setEnabled(false);
+        Button importButton=updateButton(a,body,"Importar ZIP de Downloads"); importButton.setEnabled(false);
+        Button actions=updateButton(a,body,"Selecionados: 0"); actions.setEnabled(false);
+        Button paste=updateButton(a,body,clipboardFiles.isEmpty()?"Colar (nenhum item)":"Colar "+clipboardFiles.size()+" item(ns)" ); paste.setEnabled(false);
+        Button clear=updateButton(a,body,"Limpar itens para colar"); clear.setEnabled(!clipboardFiles.isEmpty());
+        clear.setOnClickListener(v->{clipboardFiles.clear(); clipboardRoot=null; paste.setText("Colar (nenhum item)"); paste.setEnabled(false); clear.setEnabled(false);});
+        Runnable selectionChanged=()->{actions.setText("Ações • "+selected.size()+" selecionado(s)");actions.setEnabled(nativeOps&&!selected.isEmpty());};
+        create.setOnClickListener(v->fileName(a,"Nova pasta","",n->fileWork(a,dialog,()->UaiFileOperations.mkdir(root,current,n,home),null,reload)));
+        importButton.setOnClickListener(v->importZip(a,dialog,home,root,current,reload));
+        paste.setOnClickListener(v->{
+            final List<File> files=new ArrayList<>(clipboardFiles); final File source=clipboardRoot; final boolean move=clipboardMove;
+            if(source==null||files.isEmpty()) return;
+            fileConfirm(a,move?"Mover itens?":"Copiar itens?",files.size()+" item(ns) para esta pasta. Não substitui arquivos existentes. Pastas incluem conteúdo oculto.",()->
+                fileWork(a,dialog,()->UaiFileOperations.transfer(source,files,root,current,home,move),()->{clipboardFiles.clear();clipboardRoot=null;},reload));
+        });
+        actions.setOnClickListener(v->{
+            final List<File> files=new ArrayList<>(selected); if(files.isEmpty()) return;
+            final File single=files.get(0);
+            List<String> options=new ArrayList<>(java.util.Arrays.asList("Copiar","Mover","Excluir","Limpar seleção"));
+            if(files.size()==1) { options.add("Renomear"); if(single.isFile()) {options.add("Compartilhar"); if(single.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) options.add("Extrair ZIP");} }
+            new AlertDialog.Builder(a).setTitle(files.size()+" item(ns)").setItems(options.toArray(new String[0]),(d,w)->{
+                String op=options.get(w);
+                switch(op) {
+                    case "Copiar": case "Mover": clipboardFiles=files; clipboardRoot=root; clipboardMove=op.equals("Mover"); paste.setText("Colar "+files.size()+" item(ns)"); paste.setEnabled(true); clear.setEnabled(true); message(a,"Destino","Navegue até a pasta desejada e toque em Colar."); break;
+                    case "Limpar seleção": selected.clear(); reload.run(); break;
+                    case "Excluir": fileConfirm(a,"Excluir definitivamente?",files.size()+" item(ns), incluindo todo o conteúdo das pastas e arquivos ocultos internos. Não há lixeira.",()->fileWork(a,dialog,()->UaiFileOperations.delete(root,files,home),null,reload)); break;
+                    case "Renomear": fileName(a,"Renomear",single.getName(),n->fileWork(a,dialog,()->UaiFileOperations.rename(root,single,n,home),null,reload)); break;
+                    case "Extrair ZIP": fileName(a,"Extrair em nova pasta",single.getName().substring(0,single.getName().length()-4),n->fileWork(a,dialog,()->UaiFileOperations.extract(root,single,root,current,home,n),null,reload)); break;
+                    case "Compartilhar": final File[] shared={null}; fileWork(a,dialog,()->shared[0]=UaiFileOperations.share(root,single,home,new File(a.getCacheDir(),"uai-shares")),()->{
+                        try { android.net.Uri uri=androidx.core.content.FileProvider.getUriForFile(a,a.getPackageName()+".uai.apk",shared[0]);
+                            android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_SEND); intent.setType("application/octet-stream"); intent.putExtra(android.content.Intent.EXTRA_STREAM,uri); intent.setClipData(android.content.ClipData.newRawUri("Arquivo",uri)); intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION); a.startActivity(android.content.Intent.createChooser(intent,"Compartilhar arquivo"));
+                        } catch(Exception e) { message(a,"Compartilhar","Não foi possível abrir o compartilhamento."); }
+                    },null); break;
+                }
+            }).setNegativeButton("Cancelar",null).show();
+        });
         Runnable render = () -> {
             String q = search.getText().toString().trim().toLowerCase(Locale.ROOT);
             List<UaiFileBrowser.Entry> filtered = new ArrayList<>();
@@ -256,7 +501,10 @@ public final class UaiManagerPanel {
             results.removeAllViews();
             for (int i=page[0]*10; i<Math.min(filtered.size(),page[0]*10+10); i++) {
                 UaiFileBrowser.Entry entry = filtered.get(i);
-                Button b = updateButton(a,results,(entry.folder?"Pasta: ":"Arquivo: ")+entry.file.getName());
+                LinearLayout line=new LinearLayout(a); line.setOrientation(LinearLayout.HORIZONTAL); results.addView(line);
+                android.widget.CheckBox check=new android.widget.CheckBox(a); check.setContentDescription("Selecionar "+entry.file.getName()); check.setEnabled(nativeOps); check.setChecked(selected.contains(entry.file)); line.addView(check);
+                check.setOnCheckedChangeListener((button,checked)->{if(checked)selected.add(entry.file);else selected.remove(entry.file);selectionChanged.run();});
+                Button b=new Button(a); b.setAllCaps(false); b.setText((entry.folder?"Pasta: ":"Arquivo: ")+entry.file.getName()); line.addView(b,new LinearLayout.LayoutParams(0,-2,1));
                 b.setOnClickListener(v -> {
                     if (entry.folder) { dialog.dismiss(); showFiles(a,client,label,root,entry.file); }
                     else {
@@ -273,17 +521,17 @@ public final class UaiManagerPanel {
             public void afterTextChanged(Editable e) {}
         });
         prev.setOnClickListener(v -> {page[0]--;render.run();}); next.setOnClickListener(v -> {page[0]++;render.run();});
-        sshText(a,body,"Arquivos ocultos e links simbólicos não aparecem. Alterações usam o explorador do terminal, com as confirmações existentes.");
+        sshText(a,body,"Marque caixas para selecionar vários itens. O conteúdo oculto dentro de pastas selecionadas é incluído. Links simbólicos e áreas internas do Manager são protegidos.");
         dialog.show(); status.setText("Carregando arquivos…");
         new Thread(() -> {
             UaiFileBrowser.Listing listing = null;
-            try { listing = UaiFileBrowser.list(root,current); } catch (Exception ignored) {}
+            try { listing = android.os.Build.VERSION.SDK_INT >= 26 ? UaiFileBrowser.list(root,current) : UaiFileBrowser.listLegacy(root,current); } catch (Exception ignored) {}
             final UaiFileBrowser.Listing data = listing;
             a.runOnUiThread(() -> {
                 if (a.isFinishing() || a.isDestroyed() || !dialog.isShowing()) return;
                 progress.setVisibility(android.view.View.GONE); refresh.setEnabled(true);
                 if (data == null) { status.setText("Pasta indisponível. Volte ou tente novamente."); return; }
-                entries.addAll(data.entries); limited[0]=data.limited; search.setEnabled(true); manage.setEnabled(true); render.run();
+                entries.addAll(data.entries); limited[0]=data.limited; search.setEnabled(true); manage.setEnabled(true); create.setEnabled(nativeOps); importButton.setEnabled(nativeOps); paste.setEnabled(nativeOps&&!clipboardFiles.isEmpty()); render.run();
             });
         },"uai-file-list").start();
     }
@@ -423,7 +671,10 @@ public final class UaiManagerPanel {
             .setView(scroll).setNegativeButton("Voltar", (d,w) -> show(a,client)).create();
         serverButton(a, client, body, dialog, "Verificar funcionamento", direct ? (site ? "iguatamaverificar" : "alverificar") : service);
         serverButton(a, client, body, dialog, site ? "Atualizar site" : "Atualizar AL Sistemas por ZIP", direct ? (site ? "iguatamaatualizar" : "alatualizar") : service);
-        serverButton(a, client, body, dialog, "Testar acesso SSH", direct ? "servidortestar" : "ssh");
+        if (UaiUpdateMetadata.validVersion(installed) && UaiUpdateMetadata.compare(installed, "1.0.159") >= 0) {
+            Button test = updateButton(a, body, "Testar acesso SSH (gráfico)");
+            test.setOnClickListener(v -> { dialog.dismiss(); UaiSshNative.test(a, () -> showServer(a,client,service)); });
+        } else serverButton(a, client, body, dialog, "Testar acesso SSH", direct ? "servidortestar" : "ssh");
         Button ssh = updateButton(a, body, "Configurar acesso neste celular / autorizar outro");
         ssh.setOnClickListener(v -> { dialog.dismiss(); showSsh(a, client, () -> showServer(a, client, service)); });
         serverButton(a, client, body, dialog, "Abrir terminal do servidor", direct ? "servidorterminal" : service);
@@ -440,10 +691,14 @@ public final class UaiManagerPanel {
         b.setOnClickListener(v -> { if (open(a, client, route)) dialog.dismiss(); });
     }
 
-    /** A graphical guide. All SSH operations still use the audited terminal assistant. */
+    /** Native SSH for compatible Manager versions, previous graphical guide as fallback. */
     private static void showSsh(TermuxActivity a, TermuxTerminalSessionActivityClient client, Runnable back) {
         if (a.isFinishing() || a.isDestroyed()) return;
         String installed = managerVersion(a);
+        if (UaiUpdateMetadata.validVersion(installed) && UaiUpdateMetadata.compare(installed, "1.0.159") >= 0) {
+            UaiSshNative.show(a, back, () -> { if (!open(a, client, "ssh")) showSsh(a, client, back); });
+            return;
+        }
         boolean direct = UaiUpdateMetadata.validVersion(installed) && UaiUpdateMetadata.compare(installed, "1.0.153") >= 0;
         LinearLayout body = sshBody(a);
         sshText(a, body, "Iguatama Online e AL Sistemas usam o mesmo acesso. Escolha sua situação. Nenhuma conexão é iniciada ao abrir esta tela.");
@@ -551,6 +806,8 @@ public final class UaiManagerPanel {
         final int installedApp = detected;
         final String installedManager = managerVersion(a);
         final boolean direct = UaiUpdateMetadata.validVersion(installedManager) && UaiUpdateMetadata.compare(installedManager, "1.0.151") >= 0;
+        final boolean nativeManager = UaiUpdateMetadata.validVersion(installedManager) && UaiUpdateMetadata.compare(installedManager, "1.0.158") >= 0;
+        final UaiUpdateMetadata[] selected = {null};
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(a,16), dp(a,8), dp(a,16), dp(a,12));
@@ -571,12 +828,13 @@ public final class UaiManagerPanel {
         Button other = updateButton(a, body, "ZIP, histórico e outras opções");
         apk.setEnabled(false); manager.setEnabled(false);
         TextView note = new TextView(a);
-        note.setText("A consulta não altera arquivos. O download e a instalação continuam no terminal, com confirmação e verificação de integridade. Nunca desinstale para atualizar.");
+        note.setText("Baixe com progresso, pausa e verificação SHA-256. O Android confirma a instalação do APK; o Manager usa seu instalador com backup. Nunca desinstale para atualizar.");
         body.addView(note);
         ScrollView scroll = new ScrollView(a); scroll.addView(body);
         AlertDialog dialog = new AlertDialog.Builder(a).setTitle("Central de atualizações")
-            .setView(scroll).setNegativeButton("Fechar", null).create();
+            .setView(scroll).setNegativeButton("Voltar", (d,w) -> show(a,client)).create();
         check.setOnClickListener(v -> {
+            selected[0] = null;
             check.setEnabled(false); apk.setEnabled(false); manager.setEnabled(false);
             progress.setVisibility(android.view.View.VISIBLE);
             status.setText("Consultando publicações no GitHub…");
@@ -596,14 +854,109 @@ public final class UaiManagerPanel {
                     status.setText("Publicado: alpha." + release.build + " / Manager " + release.manager +
                         "\nAplicativo: " + (installedApp < 0 ? "versão desconhecida" : appNew ? "atualização disponível" : "em dia") +
                         "\nManager: " + (installedManager == null ? "versão desconhecida" : managerNew ? "atualização disponível" : "em dia"));
+                    selected[0] = release;
                     apk.setEnabled(appNew); manager.setEnabled(managerNew);
                 });
             }, "uai-release-check").start();
         });
-        apk.setOnClickListener(v -> { if (open(a, client, direct ? "atualizarapp" : "atualizacoes")) dialog.dismiss(); });
-        manager.setOnClickListener(v -> { if (open(a, client, direct ? "atualizarmanager" : "atualizacoes")) dialog.dismiss(); });
+        apk.setOnClickListener(v -> { if (selected[0] != null) showDownload(a,client,dialog,selected[0],true); });
+        manager.setOnClickListener(v -> {
+            if (nativeManager && selected[0] != null) showDownload(a,client,dialog,selected[0],false);
+            else if (open(a, client, direct ? "atualizarmanager" : "atualizacoes")) dialog.dismiss();
+        });
+        Button classic = updateButton(a,body,"Atualizar aplicativo pelo terminal");
+        classic.setOnClickListener(v -> { if (open(a, client, direct ? "atualizarapp" : "atualizacoes")) dialog.dismiss(); });
         other.setOnClickListener(v -> { if (open(a, client, direct ? "atualizacoesextras" : "atualizacoes")) dialog.dismiss(); });
         dialog.show();
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean DOWNLOADING = new java.util.concurrent.atomic.AtomicBoolean();
+
+    private static String size(long n) {
+        return n >= 1048576 ? String.format(Locale.US,"%.1f MB",n/1048576.0) : String.format(Locale.US,"%.1f KB",n/1024.0);
+    }
+
+    private static void showDownload(TermuxActivity a, TermuxTerminalSessionActivityClient client,
+                                     AlertDialog parent, UaiUpdateMetadata release, boolean apk) {
+        LinearLayout body = new LinearLayout(a); body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(a,16),dp(a,8),dp(a,16),dp(a,12));
+        TextView status = homeText(a,release.filename(apk)+"\nToque em Baixar para começar.",15,false); body.addView(status);
+        ProgressBar bar = new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(1000); body.addView(bar,new LinearLayout.LayoutParams(-1,-2));
+        Button start = updateButton(a,body,"Baixar / retomar");
+        Button cancel = updateButton(a,body,"Cancelar download"); cancel.setEnabled(false);
+        Button install = updateButton(a,body,apk?"Instalar atualização":"Continuar instalação do Manager"); install.setEnabled(false);
+        final UaiReleaseDownload[] task = {null}; final File[] ready = {null};
+        ScrollView downloadScroll = new ScrollView(a); downloadScroll.addView(body);
+        AlertDialog dialog = new AlertDialog.Builder(a).setTitle(apk?"Download do aplicativo":"Download do Manager")
+            .setView(downloadScroll).setNegativeButton("Fechar",null).create();
+        dialog.setOnDismissListener(d -> { if(task[0]!=null) task[0].cancel(); });
+        cancel.setOnClickListener(v -> {
+            if(task[0]!=null) { task[0].cancel(); cancel.setEnabled(false); status.setText("Cancelando… a parte baixada será mantida."); }
+        });
+        start.setOnClickListener(v -> {
+            if(!DOWNLOADING.compareAndSet(false,true)) { status.setText("Há um download finalizando. Tente novamente."); return; }
+            UaiReleaseDownload job = new UaiReleaseDownload(); task[0]=job; ready[0]=null;
+            start.setEnabled(false); install.setEnabled(false); cancel.setEnabled(true); bar.setIndeterminate(true);
+            status.setText("Conectando ao GitHub…");
+            new Thread(() -> {
+                File result=null; String failure=null;
+                try {
+                    File target=UaiReleaseDownload.target(new File(a.getFilesDir(),"uai-downloads"),release,apk);
+                    result=job.download(release.asset(apk),target,apk?release.apkSha:release.zipSha,(done,total,speed,verifying) ->
+                        a.runOnUiThread(() -> {
+                            if(!dialog.isShowing() || a.isDestroyed() || !cancel.isEnabled()) return;
+                            bar.setIndeterminate(verifying || total<=0);
+                            if(total>0 && !verifying) bar.setProgress((int)(done*1000/total));
+                            status.setText(verifying ? "Verificando SHA-256…" : size(done)+(total>0?" de "+size(total):"")+"\n"+(speed>0?size(speed)+"/s":"Calculando velocidade…"));
+                        }));
+                    if(apk) verifyApk(a,result,release.build);
+                    job.check();
+                } catch(Exception e) { failure=e.getMessage(); if(failure==null) failure="Falha no download ou na verificação."; result=null; }
+                finally { DOWNLOADING.set(false); }
+                final File file=result; final String error=failure;
+                a.runOnUiThread(() -> {
+                    if(!dialog.isShowing() || a.isDestroyed()) return;
+                    task[0]=null; ready[0]=file; bar.setIndeterminate(false); cancel.setEnabled(false); start.setEnabled(true);
+                    if(file!=null) { bar.setProgress(1000); status.setText("Arquivo verificado: "+size(file.length())+".\nPronto para instalar."); install.setEnabled(true); }
+                    else status.setText(error+"\nToque em Baixar / retomar para tentar novamente.");
+                });
+            },"uai-release-download").start();
+        });
+        install.setOnClickListener(v -> {
+            if(ready[0]==null) return;
+            if (nativeBusy() || new File(a.getFilesDir(), "home/Painel/.manager.lock").exists()) {
+                status.setText("Conclua a operação em andamento antes de instalar a atualização."); return;
+            }
+            if(apk) {
+                try {
+                    if(android.os.Build.VERSION.SDK_INT>=26 && !a.getPackageManager().canRequestPackageInstalls()) {
+                        status.setText("Autorize a instalação por esta fonte e volte para tocar em Instalar atualização.");
+                        a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            android.net.Uri.parse("package:"+a.getPackageName()))); return;
+                    }
+                    android.net.Uri uri=androidx.core.content.FileProvider.getUriForFile(a,a.getPackageName()+".uai.apk",ready[0]);
+                    android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_VIEW);
+                    intent.setDataAndType(uri,"application/vnd.android.package-archive");
+                    intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    a.startActivity(intent);
+                } catch(Exception e) { status.setText("Não foi possível abrir o instalador. Use a opção pelo terminal. Nunca desinstale."); }
+            } else if(open(a,client,"atualizarmanagerzip",release.manager+":"+release.zipSha)) { dialog.dismiss(); parent.dismiss(); }
+        });
+        dialog.show();
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void verifyApk(TermuxActivity a, File file, int build) throws java.io.IOException {
+        android.content.pm.PackageManager pm=a.getPackageManager();
+        try {
+            android.content.pm.PackageInfo candidate=pm.getPackageArchiveInfo(file.getAbsolutePath(),android.content.pm.PackageManager.GET_SIGNATURES);
+            android.content.pm.PackageInfo installed=pm.getPackageInfo(a.getPackageName(),android.content.pm.PackageManager.GET_SIGNATURES);
+            if(candidate==null || !a.getPackageName().equals(candidate.packageName) || candidate.versionCode!=118000+build || candidate.versionCode<=installed.versionCode ||
+                candidate.signatures==null || installed.signatures==null || candidate.signatures.length==0 || installed.signatures.length==0 ||
+                !new java.util.HashSet<>(java.util.Arrays.asList(candidate.signatures)).equals(new java.util.HashSet<>(java.util.Arrays.asList(installed.signatures))))
+                throw new java.io.IOException("APK incompatível com a versão ou assinatura instalada. Não desinstale.");
+        } catch(android.content.pm.PackageManager.NameNotFoundException e) { throw new java.io.IOException("Não foi possível validar a assinatura instalada.",e); }
     }
 
     private static boolean open(TermuxActivity activity, TermuxTerminalSessionActivityClient client, String route) {
@@ -611,7 +964,9 @@ public final class UaiManagerPanel {
     }
 
     private static boolean open(TermuxActivity activity, TermuxTerminalSessionActivityClient client, String route, String project) {
-        if (project != null && !"projetoabrir".equals(route) && !"arquivospasta".equals(route)) return false;
+        if (FILE_BUSY.get()) { message(activity,"Operação em andamento","Aguarde a conclusão antes de abrir o Manager."); return false; }
+        if (project != null && !"projetoabrir".equals(route) && !"arquivospasta".equals(route) && !"atualizarmanagerzip".equals(route)) return false;
+        if ("atualizarmanagerzip".equals(route) && (project == null || !project.matches("[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}:[a-f0-9]{64}"))) return false;
         File files = activity.getFilesDir();
         File home = new File(files, "home");
         File bash = new File(files, "usr/bin/bash");

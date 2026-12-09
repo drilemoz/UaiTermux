@@ -229,6 +229,25 @@ def add_manager_panel_to_extra_keys_java(source: str) -> str:
         '        } else if ("KEYBOARD".equals(key)) {', 'native panel click anchor')
 
 
+def add_native_home_startup(source: str) -> str:
+    """Only normal launcher creation of the first session; never interrupt an existing session."""
+    if "UaiManagerPanel.startHome(" in source:
+        raise RuntimeError("Native home already integrated")
+    anchor = 'mTermuxTerminalSessionActivityClient.addNewSession(launchFailsafe, null);'
+    source = replace_exact(source, anchor, """if (launchFailsafe || mIsActivityRecreated || !mIsVisible ||
+                                intent == null || !Intent.ACTION_MAIN.equals(intent.getAction()) ||
+                                !intent.hasCategory(Intent.CATEGORY_LAUNCHER) ||
+                                !UaiManagerPanel.startHome(TermuxActivity.this, mTermuxTerminalSessionActivityClient)) {
+                            mTermuxTerminalSessionActivityClient.addNewSession(launchFailsafe, null);
+                        }""", 'native home startup')
+    menu_anchor = 'menu.add(Menu.NONE, CONTEXT_MENU_SETTINGS_ID, Menu.NONE, R.string.action_open_settings);'
+    return replace_exact(source, menu_anchor, menu_anchor + """
+        menu.add("Início UAI").setOnMenuItemClickListener(item -> {
+            UaiManagerPanel.show(this, mTermuxTerminalSessionActivityClient);
+            return true;
+        });""", 'native home context menu')
+
+
 def integrate(upstream: Path, manager: Path, build_number: int) -> None:
     if build_number < 1 or build_number > 999:
         raise RuntimeError("build_number must be in the range 1..999")
@@ -243,6 +262,11 @@ def integrate(upstream: Path, manager: Path, build_number: int) -> None:
     destination = upstream / APP_JAVA / "TermuxManagerBundle.java"
     if destination.exists() or (upstream / ASSET).exists():
         raise RuntimeError("TermuxManager already integrated: refusing duplicate patch")
+
+    activity_path = upstream / APP_JAVA / "TermuxActivity.java"
+    home_activity = None
+    if build_number >= 22:
+        home_activity = add_native_home_startup(activity_path.read_text(encoding="utf-8"))
 
     # Calculate all patches and validate source anchors before touching upstream.
     extra_keys = add_sessions_button_to_extra_keys_java(extra_keys_path.read_text(encoding="utf-8"))
@@ -330,6 +354,8 @@ def integrate(upstream: Path, manager: Path, build_number: int) -> None:
             upstream / INDEX_ASSET: index,
             **localized_strings,
         }
+        if home_activity is not None:
+            edits[activity_path] = home_activity
         copies = {destination: ROOT / 'integration/TermuxManagerBundle.java',
                   upstream / ASSET: bundle,
                   upstream / LEGACY_INDEX_ASSET: legacy_index}
@@ -346,6 +372,32 @@ def integrate(upstream: Path, manager: Path, build_number: int) -> None:
             if not browser.is_file():
                 raise RuntimeError("Missing native file browser")
             copies[upstream / APP_JAVA / browser.name] = browser
+            for name in ("UaiSshNative.java", "UaiSshCode.java"):
+                copies[upstream / APP_JAVA / name] = ROOT / "integration" / name
+        if build_number >= 26:
+            copies[upstream / APP_JAVA / "UaiSettingsNative.java"] = ROOT / "integration/UaiSettingsNative.java"
+        if build_number >= 25:
+            copies[upstream / APP_JAVA / "UaiFileOperations.java"] = ROOT / "integration/UaiFileOperations.java"
+        if build_number >= 23:
+            for name in ("UaiReleaseDownload.java", "UaiApkProvider.java"):
+                copies[upstream / APP_JAVA / name] = ROOT / "integration" / name
+            manifest_path = upstream / "app/src/main/AndroidManifest.xml"
+            manifest = manifest_path.read_text(encoding="utf-8")
+            if "com.termux.app.UaiApkProvider" in manifest or manifest.count("</application>") != 1:
+                raise RuntimeError("Unrecognized or already patched application manifest")
+            provider = """<provider android:name="com.termux.app.UaiApkProvider"
+                android:authorities="${applicationId}.uai.apk" android:exported="false"
+                android:grantUriPermissions="true">
+                <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                    android:resource="@xml/uai_apk_paths" />
+            </provider>
+            """
+            manifest = manifest.replace("</application>", provider + "</application>")
+            if 'android.permission.REQUEST_INSTALL_PACKAGES' not in manifest:
+                if manifest.count("</manifest>") != 1:
+                    raise RuntimeError("Unrecognized manifest")
+                manifest = manifest.replace("</manifest>", '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>')
+            edits[manifest_path] = manifest
         for icon_file in images:
             copies[upstream / 'app/src/main/res' / icon_file.relative_to(brand)] = icon_file
         for xml_file in brand.rglob('*.xml'):

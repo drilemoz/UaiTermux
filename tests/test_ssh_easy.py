@@ -9,6 +9,12 @@ def blob(n):
 
 class EasySSH(unittest.TestCase):
     def test_pairing_and_rejection(self):
+        self.exercise_pairing(False)
+
+    def test_native_pairing_and_rejection(self):
+        self.exercise_pairing(True)
+
+    def exercise_pairing(self, native):
         with tempfile.TemporaryDirectory() as td:
             t=pathlib.Path(td); bin=t/'bin'; bin.mkdir()
             new=t/'new'; old=t/'old'; remote=t/'remote'
@@ -57,12 +63,27 @@ source "$ROOT/manager/modules/projects_ssh_easy.sh"
 info(){ echo "$*"; }; error(){ echo "$*" >&2; }; ok(){ echo "$*"; }; cabecalho_tela(){ :; }; confirmar_acao(){ return 0; }; caminho_home_relativo(){ echo "$1"; }
 '''
             def run(home,fn,inp=''):
-                return subprocess.run(['bash','-c',stub+'\n'+fn],input=inp,text=True,capture_output=True,env=dict(env,HOME=str(home)))
+                if native:
+                    action=fn.removeprefix('ssh_easy_')
+                    if action=='authorize': inp+='ubuntu@18.217.192.20:22\n'
+                    return bridge(home,action,inp)
+                return subprocess.run(['bash','-c',stub+'\n'+fn],input=inp,text=True,capture_output=True,env=dict(env,HOME=str(home)),timeout=15)
+            def bridge(home,action,inp=''):
+                return subprocess.run(['bash',str(ROOT/'manager/manager.sh'),'--ssh-nativo',action],input=inp,text=True,capture_output=True,env=dict(env,HOME=str(home)),timeout=15)
             req=run(new,'ssh_easy_request');self.assertEqual(req.returncode,0,req.stderr)
             code=next(l for l in req.stdout.splitlines() if l.startswith('UAI-PEDIDO1 '))
             self.assertEqual(code,'UAI-PEDIDO1 '+newblob)
             secret=(new/'.ssh/iguatamaonline').read_bytes()
             bad=run(old,'ssh_easy_authorize','UAI-PEDIDO1 bad;cmd\n');self.assertNotEqual(bad.returncode,0)
+            if native:
+                before=auth.read_bytes()
+                for bad in (code+'\nMoto-G60\nubuntu@different.example:22\n',code+'\nMoto-G60;bad\nubuntu@18.217.192.20:22\n',code+'\nMoto-G60\nubuntu@18.217.192.20:22\nextra\n'):
+                    self.assertNotEqual(bridge(old,'authorize',bad).returncode,0)
+                self.assertEqual(auth.read_bytes(),before)
+                lock=old/'Painel/.manager.lock';lock.mkdir(parents=True)
+                self.assertNotEqual(bridge(old,'authorize',code+'\nMoto-G60\nubuntu@18.217.192.20:22\n').returncode,0)
+                self.assertTrue(lock.is_dir());lock.rmdir()
+                self.assertIn('UAI-STATUS1 18.217.192.20 ubuntu 22',bridge(old,'status').stdout)
             a=run(old,'ssh_easy_authorize',code+'\nMoto-G60\n');self.assertEqual(a.returncode,0,a.stderr)
             reply=next(l for l in a.stdout.splitlines() if l.startswith('UAI-OK1 '))
             self.assertIn(oldblob,auth.read_text()); self.assertEqual(auth.read_text().count(newblob),1)
@@ -77,5 +98,18 @@ info(){ echo "$*"; }; error(){ echo "$*" >&2; }; ok(){ echo "$*"; }; cabecalho_t
             self.assertIn(hostblob,(new/'.ssh/known_hosts').read_text())
             self.assertIn('host=18.217.192.20',(new/'.config/termux-manager/alsistemas-aws.conf').read_text())
             self.assertEqual(run(new,'ssh_easy_request').returncode,0);self.assertEqual((new/'.ssh/iguatamaonline').read_bytes(),secret)
+            if native:
+                self.assertEqual(bridge(new,'diagnose').returncode,0)
+                self.assertEqual(bridge(new,'repair').returncode,0)
+                self.assertFalse((new/'Painel/.manager.lock').exists())
+                self.assertNotEqual(bridge(new,'configure','bad;command\nubuntu\n22\niguatamaonline\n').returncode,0)
+                self.assertNotEqual(bridge(new,'configure','example.com\nubuntu\n22\n../iguatamaonline\n').returncode,0)
+                self.assertEqual(bridge(new,'configure','example.com\nubuntu\n22\niguatamaonline\n').returncode,0)
+                self.assertIn('UAI-STATUS1 example.com ubuntu 22',bridge(new,'status').stdout)
+                self.assertEqual((new/'.ssh/iguatamaonline').read_bytes(),secret)
+                self.assertNotEqual(bridge(new,'bad;action').returncode,0)
+                (new/'.ssh/known_hosts').unlink();(new/'.ssh/known_hosts').symlink_to(auth)
+                self.assertNotEqual(bridge(new,'diagnose').returncode,0)
+                self.assertFalse((new/'Painel/.manager.lock').exists())
 
 if __name__=='__main__': unittest.main()

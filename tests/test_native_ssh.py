@@ -34,7 +34,9 @@ if painel_rota_valida 'sshauthorize;bad'; then exit 1; fi
             self.assertIn(label,panel)
         for route in ['sshrequest','sshfinish','sshauthorize','sshdiagnose','sshreuse','sshrepair','sshrecover','sshadvanced']:
             self.assertIn('"'+route+'"',panel)
-        self.assertEqual(panel.count('open(a, client,'),1)
+        self.assertEqual(panel.count('open(a, client,'),2)
+        self.assertIn('UaiSshNative.show(a, back',panel)
+        self.assertIn('"1.0.159"',panel)
         self.assertIn('button.setOnClickListener(v -> { if (open(',panel)
         self.assertNotIn('new Thread',panel)
         self.assertNotIn('Runtime.getRuntime',panel)

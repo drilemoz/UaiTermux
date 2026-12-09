@@ -1,5 +1,44 @@
 # Uai Termux — componente Manager
 
+## Manager 1.0.162
+
+- Inicialização consulta os locales uma vez, preservando a escolha UTF-8 e o fallback anterior. Acompanha melhorias de estabilidade nativas do APK alpha.27. Sem migração ou alterações em configurações, projetos ou chaves SSH.
+
+## Manager 1.0.161
+
+- Ponte gráfica de preferências do APK alpha.26, com 19 chaves existentes, validação, lock, revisão de conteúdo e gravação atômica. Mantém formatos e rotas clássicos; não altera caminhos protegidos, chaves SSH ou projetos. Arquivo de configuração ausente usa padrões até o primeiro ajuste. Valores legados inválidos exigem correção no clássico.
+
+## Manager 1.0.160
+
+- Acompanha a alpha.25 do aplicativo (operações gráficas locais implementadas no APK); mantém integralmente as funções clássicas e atualização independente. Nenhuma migração de dados.
+
+
+## Assistente SSH gráfico (alpha.24)
+
+- Manager 1.0.159 e APK alpha.24: pedido, autorização e conclusão de pareamento, copiar/compartilhar somente códigos públicos, colar em campos, revisão do destino e impressão digital SHA-256 antes de confirmar.
+- Diagnóstico, reparação de permissões, seleção de chave privada existente e configuração de endereço, usuário e porta em campos gráficos. Instalação explícita do OpenSSH e orientação de recuperação AWS; nenhuma conexão automática ao abrir o painel.
+- Ponte `--ssh-nativo` com ações fechadas, dados por stdin, validação em Java e Bash, saída de protocolo separada dos diagnósticos, bloqueio global sem interromper operação anterior, processo fora da thread gráfica e tempo limite. Preserva o assistente clássico, códigos anteriores, verificação de identidade, backups e chaves existentes.
+- Chaves protegidas por senha/agente SSH podem exigir desbloqueio pelo terminal; recuperação AWS exige acesso autorizado. Instalação do pacote e operações reais no Android/EC2 ainda não foram validadas. O APK e o Manager devem ser atualizados para usar as novas telas.
+
+## Downloads gráficos (alpha.23)
+
+- Transferência direta do GitHub Releases, com tamanho real, velocidade medida e barra determinada quando o servidor informa o total; sem porcentagem simulada.
+- Cancelar, tentar novamente e retomar arquivos parciais em armazenamento privado; Range/Content-Range validados, reinício se o servidor não aceitar retomada. Fechar o diálogo cancela a operação; não é serviço de download em segundo plano.
+- SHA-256 obrigatório, arquivos limitados a 512 MiB, redirecionamentos HTTPS restritos aos hosts oficiais. Arquivo incompleto não é instalado. Pacotes verificados permanecem na área privada para reutilização.
+- APK: valida package ID, versionCode e assinatura instalada; FileProvider dedicado, autorização de instalação pelo Android se necessária. Não desinstalar para atualizar.
+- Manager 1.0.158: download gráfico independente, revalidação do hash e handoff ao instalador transacional existente, com lock, confirmação e backup no terminal. Manager anterior usa o fluxo clássico. ZIP manual e terminal preservados.
+- A assinatura de publicação e o GitHub Actions não foram alterados; compilação Android e validação no aparelho pendentes.
+
+## Início gráfico integrado (alpha.22)
+
+- Tela inicial nativa de tela cheia, com ícones, cartões responsivos em 1–3 colunas, seções Acesso rápido, Servidores e Gerenciar, versão local do Manager e aviso de operação em uso.
+- Abertura automática apenas ao iniciar pelo ícone do aplicativo sem sessões existentes, com opção de desativar. A primeira sessão usa o login normal com `TERMUX_MANAGER_DISABLE_AUTOSTART=1` somente no ambiente dessa sessão; se os executáveis necessários não existirem, utiliza a inicialização original. Preferências e arquivos de shell não são alterados.
+- Botão fixo Abrir terminal, atalho UAI existente e acesso pelo menu de contexto do terminal (Início UAI). Sessões existentes, modo failsafe, atalhos de nova sessão e menu completo preservados.
+- Navegação reaproveita as 11 rotas existentes; downloads, alterações de arquivos, SSH e configurações que exigem confirmação ainda usam os fluxos anteriores. Nenhuma conexão, atualização ou operação destrutiva iniciada automaticamente pela tela.
+- Manager 1.0.157 mantém a funcionalidade de 1.0.156; versão sincronizada, sem mudança nos módulos operacionais. Compilação Android e teste real pendentes.
+
+**Importante:** este ZIP atualiza apenas o Manager; o novo início gráfico requer o APK alpha.22.
+
 ## Configurações e diagnósticos gráficos (alpha.21)
 
 - Central gráfica de configurações e ajuda: categorias de aparência, pastas, importação, execução, comportamento, Fish, atalhos e GitHub.
@@ -47,7 +86,7 @@ Gerenciador modular de projetos para **Termux no Android**, desenvolvido por **A
 
 O Uai Termux organiza, importa, prepara, executa e mantém projetos locais por meio de uma interface de terminal com menus estáveis, progresso em tempo real, logs, backups, atalhos globais e controle de processos.
 
-**Versão atual:** 1.0.156
+**Versão atual:** 1.0.158
 
 - Central gráfica de atualizações pelo botão UAI: versões instaladas, consulta HTTPS assíncrona das Releases, estados de disponibilidade e botões separados para APK e Manager.
 - A consulta é somente leitura, valida o formato dos metadados e limita a resposta. Downloads e confirmação continuam nos instaladores existentes, que consultam novamente e verificam SHA-256. ZIP e histórico permanecem acessíveis.

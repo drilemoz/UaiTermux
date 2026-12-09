@@ -129,3 +129,21 @@ uai_release_direct() {
         manager) uai_release_manager_install ;;
     esac
 }
+
+# Recebe somente versão e SHA-256, nunca caminho ou comando. O lock normal
+# do Manager é adquirido em main antes desta rota; o instalador confirma e cria backup.
+uai_release_native_manager() {
+    local arg="${1:-}" version digest target
+    if [[ ! "$arg" =~ ^([0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}):([a-f0-9]{64})$ ]]; then
+        warn 'Dados do download inválidos.'; pause; return 1
+    fi
+    version="${BASH_REMATCH[1]}"; digest="${BASH_REMATCH[2]}"
+    versao_semver_maior "$version" "$MANAGER_VERSION" || { warn 'Manager já atualizado.'; pause; return 1; }
+    target="$HOME/../uai-downloads/manager/$digest/TermuxManager-v$version.zip"
+    if [ ! -f "$target" ] || [ -L "$target" ] || ! printf '%s  %s\n' "$digest" "$target" | sha256sum -c - >/dev/null; then
+        warn 'Arquivo não encontrado ou SHA-256 divergente.'; pause; return 1
+    fi
+    ATUALIZACAO_TIPO='github-release-nativo'
+    instalar_pacote_manager "$target" || true
+    ATUALIZACAO_TIPO=''
+}

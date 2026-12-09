@@ -34,6 +34,11 @@ class TermuxInstaller {
   }
 }
 ''')
+        (app / integrate.APP_JAVA / 'TermuxActivity.java').write_text('''class TermuxActivity {
+  void startup() { mTermuxTerminalSessionActivityClient.addNewSession(launchFailsafe, null); }
+  void contextMenu() { menu.add(Menu.NONE, CONTEXT_MENU_SETTINGS_ID, Menu.NONE, R.string.action_open_settings); }
+}''')
+        (app / "app/src/main/AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application></application></manifest>')
         gradle = app / "app/build.gradle"
         gradle.write_text('''android {
     defaultConfig {
@@ -123,8 +128,27 @@ class TermuxTerminalExtraKeys {
             self.assertTrue((app / integrate.APP_JAVA / 'UaiManagerPanel.java').is_file())
             self.assertTrue((app / integrate.APP_JAVA / 'UaiUpdateMetadata.java').is_file())
             self.assertTrue((app / integrate.APP_JAVA / 'UaiFileBrowser.java').is_file())
+            self.assertTrue((app / integrate.APP_JAVA / 'UaiFileOperations.java').is_file())
+            self.assertTrue((app / integrate.APP_JAVA / 'UaiSettingsNative.java').is_file())
+            self.assertTrue((app / integrate.APP_JAVA / 'UaiReleaseDownload.java').is_file())
+            self.assertTrue((app / integrate.APP_JAVA / 'UaiApkProvider.java').is_file())
+            self.assertTrue((app / integrate.APP_JAVA / 'UaiSshNative.java').is_file())
+            self.assertTrue((app / integrate.APP_JAVA / 'UaiSshCode.java').is_file())
+            self.assertTrue((app / 'app/src/main/res/xml/uai_apk_paths.xml').is_file())
+            manifest = (app / 'app/src/main/AndroidManifest.xml').read_text()
+            import xml.etree.ElementTree as ET
+            parsed = ET.fromstring(manifest)
+            ns = '{http://schemas.android.com/apk/res/android}'
+            provider = parsed.find('application/provider')
+            self.assertEqual(provider.attrib[ns+'authorities'], '${applicationId}.uai.apk')
+            self.assertEqual(provider.attrib[ns+'exported'], 'false')
+            self.assertEqual(provider.attrib[ns+'grantUriPermissions'], 'true')
+            self.assertEqual(parsed.find('uses-permission').attrib[ns+'name'], 'android.permission.REQUEST_INSTALL_PACKAGES')
             self.assertIn('UaiManagerPanel.show(mActivity, mTermuxTerminalSessionActivityClient)', (app / integrate.EXTRA_KEYS).read_text())
-            self.assertIn('versionCode 118021', (app / "app/build.gradle").read_text())
+            self.assertIn('versionCode 118027', (app / "app/build.gradle").read_text())
+            activity = (app / integrate.APP_JAVA / 'TermuxActivity.java').read_text()
+            self.assertIn('UaiManagerPanel.startHome(', activity)
+            self.assertIn('menu.add("Início UAI")', activity)
             self.assertIn('withSessionsButton(extrakeys)',
                           (app / integrate.EXTRA_KEYS).read_text())
             self.assertIn('termux_manager_toolbar_background',
@@ -133,8 +157,8 @@ class TermuxTerminalExtraKeys {
             with zipfile.ZipFile(app / integrate.ASSET) as bundled:
                 self.assertEqual(set(index), set(bundled.namelist()))
                 release = json.loads(bundled.read('MANIFEST.json'))
-                self.assertEqual(release['version'], '1.0.156')
-                self.assertEqual(len(release['files']), 160)
+                self.assertEqual(release['version'], '1.0.162')
+                self.assertEqual(len(release['files']), 162)
                 self.assertIn('modules/runtime_processes.sh', bundled.namelist())
                 self.assertIn('modules/import_wizard.sh', bundled.namelist())
                 self.assertIn('tools/test-iniciar-tudo-133.sh', bundled.namelist())

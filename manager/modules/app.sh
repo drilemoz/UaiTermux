@@ -442,7 +442,7 @@ menu_principal() {
 # Fixed native routes; no eval, no shell text supplied by Android.
 painel_rota_valida() {
     case "$1" in
-        iguatama|alsistemas|iguatamaverificar|iguatamaatualizar|alverificar|alatualizar|servidortestar|servidorterminal|ssh|sshrequest|sshfinish|sshauthorize|sshdiagnose|sshreuse|sshrepair|sshrecover|sshadvanced|projetos|projetoabrir|projetoimportar|projetorestaurar|projetoorganizar|execucao|arquivos|arquivospasta|atualizacoes|atualizarapp|atualizarmanager|atualizacoesextras|ferramentas|configuracoes|ajuda|inicio|configaparencia|configpastas|configimportacao|configexecucao|configcomportamento|configfish|configatalhos|configgithub|diagambiente|diagmanager|diagprojetos|diagtermux|diagresumo|diagandroid|diagnosticos) return 0 ;;
+        iguatama|alsistemas|iguatamaverificar|iguatamaatualizar|alverificar|alatualizar|servidortestar|servidorterminal|ssh|sshrequest|sshfinish|sshauthorize|sshdiagnose|sshreuse|sshrepair|sshrecover|sshadvanced|projetos|projetoabrir|projetoimportar|projetorestaurar|projetoorganizar|execucao|arquivos|arquivospasta|atualizacoes|atualizarapp|atualizarmanager|atualizarmanagerzip|atualizacoesextras|ferramentas|configuracoes|ajuda|inicio|configaparencia|configpastas|configimportacao|configexecucao|configcomportamento|configfish|configatalhos|configgithub|diagambiente|diagmanager|diagprojetos|diagtermux|diagresumo|diagandroid|diagnosticos) return 0 ;;
         *) return 1 ;;
     esac
 }
@@ -477,6 +477,7 @@ painel_abrir_rota() {
         atualizacoes) atualizar_manager_local ;;
         atualizarapp) uai_release_direct app ;;
         atualizarmanager) uai_release_direct manager ;;
+        atualizarmanagerzip) uai_release_native_manager "${2:-}" || true ;;
         atualizacoesextras) atualizar_manager_avancado ;;
         ferramentas) menu_ferramentas_inicio ;;
         configuracoes) menu_configuracoes ;;
@@ -504,7 +505,7 @@ painel_abrir_rota() {
 main() {
     local rota="" projeto="" precisa_argumento=false
     if [ "${1:-}" = --painel ]; then
-        case "${2:-}" in projetoabrir|arquivospasta) precisa_argumento=true ;; esac
+        case "${2:-}" in projetoabrir|arquivospasta|atualizarmanagerzip) precisa_argumento=true ;; esac
         if ! painel_rota_valida "${2:-}" || { [ "$precisa_argumento" = true ] && [ "$#" -ne 3 ]; } || { [ "$precisa_argumento" = false ] && [ "$#" -ne 2 ]; }; then
             printf '%s\n' 'Opção do painel inválida.' >&2; return 2
         fi

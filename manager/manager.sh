@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 ###############################################################################
-# manager.sh — Gerenciador de Projetos para Termux — Versão 1.0.156
+# manager.sh — Gerenciador de Projetos para Termux — Versão 1.0.162
 #
 # Gerencia importação, listagem, teste (detecção de stack + instalação
 # automática de dependências) e execução de projetos frontend/backend
@@ -19,7 +19,7 @@ if ! pwd -P >/dev/null 2>&1; then
     cd "${HOME:-/}" 2>/dev/null || cd /
 fi
 
-MANAGER_VERSION="1.0.156"
+MANAGER_VERSION="1.0.162"
 MANAGER_DEVELOPER="Adriedson Aparecido Lemos"
 MANAGER_REPOSITORY="https://github.com/drilemoz/UaiTermux"
 MANAGER_LICENSE="Uso livre conforme o repositório"
@@ -32,11 +32,14 @@ FIRST_RUN_STATE_FILE="$HOME/.manager_first_run.state"
 # funcionem corretamente com emojis/acentos. Em ambientes sem locale UTF-8,
 # o script continua funcionando, só com alinhamento levemente menos preciso.
 if command -v locale >/dev/null 2>&1; then
-    if locale -a 2>/dev/null | grep -qi '^C\.utf8$\|^C\.UTF-8$'; then
+    # Enumerate once; avoid an extra subprocess/pipeline on each graphical query.
+    manager_locales="$(locale -a 2>/dev/null || true)"
+    if grep -qi '^C\.utf8$\|^C\.UTF-8$' <<< "$manager_locales"; then
         export LC_ALL=C.UTF-8
-    elif locale -a 2>/dev/null | grep -qi '^en_US\.utf8$\|^en_US\.UTF-8$'; then
+    elif grep -qi '^en_US\.utf8$\|^en_US\.UTF-8$' <<< "$manager_locales"; then
         export LC_ALL=en_US.UTF-8
     fi
+    unset manager_locales
 fi
 
 
@@ -99,6 +102,30 @@ if [ "${1:-}" = --listar-projetos-nativo ]; then
     source "$MODULES_DIR/projects.sh"
     projetos_nativo_listar
     exit 0
+fi
+
+# Preferências gráficas: sem iniciar menus ou operações de rede.
+if [ "${1:-}" = --settings-nativo ]; then
+    [ "$#" -eq 2 ] || exit 2
+    [ ! -e "$BASE_DIR/.updates/.pending-update" ] || exit 3
+    source "$MODULES_DIR/core.sh"
+    source "$MODULES_DIR/config.sh"
+    source "$MODULES_DIR/settings_native.sh"
+    settings_native_main "$2"
+    exit $?
+fi
+
+# Ponte SSH gráfica: não inicia menus, setup ou recuperação automática.
+if [ "${1:-}" = --ssh-nativo ]; then
+    [ "$#" -eq 2 ] || exit 2
+    [ ! -e "$BASE_DIR/.updates/.pending-update" ] || { printf '%s\n' 'Atualização pendente. Abra o Manager clássico.'; exit 3; }
+    source "$MODULES_DIR/core.sh"
+    source "$MODULES_DIR/projects_aws.sh"
+    source "$MODULES_DIR/projects_ssh_easy.sh"
+    source "$MODULES_DIR/projects_ssh_help.sh"
+    source "$MODULES_DIR/ssh_native.sh"
+    ssh_native_main "$2"
+    exit $?
 fi
 
 # Atalhos gráficos nunca entram na recuperação enquanto outro Manager opera.

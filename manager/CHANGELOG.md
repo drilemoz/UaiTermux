@@ -1,3 +1,39 @@
+## v1.0.162 (2026-12-09)
+
+- Inicialização consulta os locales uma vez, preservando a escolha UTF-8 e o fallback anterior. Acompanha melhorias de estabilidade nativas do APK alpha.27. Sem migração ou alterações em configurações, projetos ou chaves SSH.
+
+## v1.0.161 (2026-12-09)
+
+## Manager 1.0.161
+
+- Ponte gráfica de preferências do APK alpha.26, com 19 chaves existentes, validação, lock, revisão de conteúdo e gravação atômica. Mantém formatos e rotas clássicos; não altera caminhos protegidos, chaves SSH ou projetos. Arquivo de configuração ausente usa padrões até o primeiro ajuste. Valores legados inválidos exigem correção no clássico.
+
+## v1.0.160 (2026-12-09)
+
+## Manager 1.0.160
+
+- Acompanha a alpha.25 do aplicativo (operações gráficas locais implementadas no APK); mantém integralmente as funções clássicas e atualização independente. Nenhuma migração de dados.
+
+
+- Manager 1.0.159 e APK alpha.24: pedido, autorização e conclusão de pareamento, copiar/compartilhar somente códigos públicos, colar em campos, revisão do destino e impressão digital SHA-256 antes de confirmar.
+- Diagnóstico, reparação de permissões, seleção de chave privada existente e configuração de endereço, usuário e porta em campos gráficos. Instalação explícita do OpenSSH e orientação de recuperação AWS; nenhuma conexão automática ao abrir o painel.
+- Ponte `--ssh-nativo` com ações fechadas, dados por stdin, validação em Java e Bash, saída de protocolo separada dos diagnósticos, bloqueio global sem interromper operação anterior, processo fora da thread gráfica e tempo limite. Preserva o assistente clássico, códigos anteriores, verificação de identidade, backups e chaves existentes.
+- Chaves protegidas por senha/agente SSH podem exigir desbloqueio pelo terminal; recuperação AWS exige acesso autorizado. Instalação do pacote e operações reais no Android/EC2 ainda não foram validadas. O APK e o Manager devem ser atualizados para usar as novas telas.
+
+## v1.0.158 (2026-12-09)
+
+- Transferência direta do GitHub Releases, com tamanho real, velocidade medida e barra determinada quando o servidor informa o total; sem porcentagem simulada.
+- Cancelar, tentar novamente e retomar arquivos parciais em armazenamento privado; Range/Content-Range validados, reinício se o servidor não aceitar retomada. Fechar o diálogo cancela a operação; não é serviço de download em segundo plano.
+- SHA-256 obrigatório, arquivos limitados a 512 MiB, redirecionamentos HTTPS restritos aos hosts oficiais. Arquivo incompleto não é instalado. Pacotes verificados permanecem na área privada para reutilização.
+- APK: valida package ID, versionCode e assinatura instalada; FileProvider dedicado, autorização de instalação pelo Android se necessária. Não desinstalar para atualizar.
+- Manager 1.0.158: download gráfico independente, revalidação do hash e handoff ao instalador transacional existente, com lock, confirmação e backup no terminal. Manager anterior usa o fluxo clássico. ZIP manual e terminal preservados.
+- A assinatura de publicação e o GitHub Actions não foram alterados; compilação Android e validação no aparelho pendentes.
+
+## v1.0.157 (2026-12-09)
+
+- Versão sincronizada com alpha.22, tela inicial nativa no APK. Os módulos, rotas, bloqueios e fluxos do Manager 1.0.156 continuam inalterados.
+- A atualização independente do Manager não instala a nova tela; é necessário atualizar o APK também.
+
 ## v1.0.156 (2026-12-09)
 
 - Central gráfica de configurações e ajuda: categorias de aparência, pastas, importação, execução, comportamento, Fish, atalhos e GitHub.

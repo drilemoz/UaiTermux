@@ -39,7 +39,7 @@ ssh_easy_prepare_key() {
     [ ! -e "$AWS_KEY" ] && [ ! -L "$AWS_KEY" ] && [ ! -e "$AWS_KEY.pub" ] && [ ! -L "$AWS_KEY.pub" ] || { error "Arquivos existentes preservados. Confira em Configuração avançada."; return 1; }
     info "Uma chave exclusiva será guardada na área privada do Termux."
     info "Para atualizações automáticas ela será criada sem senha; proteja o celular com bloqueio de tela."
-    confirmar_acao "Criar chave neste celular?" s || return 1
+    [ "${1:-}" = confirmado ] || confirmar_acao "Criar chave neste celular?" s || return 1
     local tmp
     tmp=$(mktemp -d "$HOME/.ssh/.uai-key-XXXXXX") || return 1
     if (umask 077; ssh-keygen -q -t ed25519 -N '' -C Uai-Termux -f "$tmp/key" && ln "$tmp/key" "$AWS_KEY" && ln "$tmp/key.pub" "$AWS_KEY.pub"); then
@@ -78,7 +78,7 @@ ssh_easy_share() {
 
 ssh_easy_request() {
     cabecalho_tela "📱 Configurar este celular" "1 de 2 — Enviar código ao aparelho antigo"
-    ssh_easy_tools && ssh_easy_prepare_key || return 1
+    ssh_easy_tools && ssh_easy_prepare_key "${1:-}" || return 1
     if aws_ssh 'true' >/dev/null 2>&1; then
         aws_salvar_config || return 1
         ok "Este celular já está autorizado. Os dois atualizadores podem usar a conexão."
@@ -95,19 +95,28 @@ ssh_easy_authorize() {
     cabecalho_tela "🔑 Autorizar outro celular" "Use somente um código recebido de um aparelho seu"
     ssh_easy_tools || return 1
     aws_carregar_config; aws_validar_config || return 1
+    if [ "$#" -eq 3 ] && [ "$3" != "$AWS_USER@$AWS_HOST:$AWS_PORT" ]; then
+        error "Servidor mudou. Confira a configuração e tente novamente."; return 1
+    fi
     aws_ssh 'true' || { error "Este celular precisa ter acesso ao servidor primeiro."; return 1; }
     local line tag blob extra name result hostblob id
-    printf 'Cole o código UAI-PEDIDO1: '
-    IFS= read -r line || return 1
+    if [ "$#" -eq 3 ]; then
+        line="$1"
+    else
+        printf 'Cole o código UAI-PEDIDO1: '
+        IFS= read -r line || return 1
+    fi
     read -r tag blob extra <<< "$line"
     [[ "$tag" = UAI-PEDIDO1 && -z "$extra" ]] && ssh_easy_blob "$blob" || { error "Código inválido. Copie a linha completa."; return 1; }
-    printf 'Nome do novo celular (ex.: Moto-G60): '
-    IFS= read -r name || return 1
+    if [ "$#" -eq 3 ]; then name="$2"; else
+        printf 'Nome do novo celular (ex.: Moto-G60): '
+        IFS= read -r name || return 1
+    fi
     name=${name:-Novo-celular}
     [[ "$name" =~ ^[a-zA-Z0-9_-]{1,40}$ ]] || { error "Use até 40 letras, números, hífen ou sublinhado."; return 1; }
     id=$(ssh_easy_id "$blob") || return 1
     info "Novo aparelho: $name | $id"
-    confirmar_acao "Autorizar este aparelho a administrar $AWS_HOST?" || return 0
+    [ "$#" -eq 3 ] || confirmar_acao "Autorizar este aparelho a administrar $AWS_HOST?" || return 0
     # Parâmetros restritos a base64 e nome simples. O código remoto só acrescenta
     # a chave ao usuário autenticado, sem sudo e sem alterar o serviço SSH.
     result=$(aws_ssh "bash -s -- '$blob' '$name'" <<'REMOTE'
@@ -148,8 +157,10 @@ ssh_easy_finish() {
     ssh_easy_tools || return 1
     aws_carregar_config
     local line tag host user port id hostblob extra blob own fp tmp target known
-    printf 'Cole o código UAI-OK1 recebido do aparelho antigo: '
-    IFS= read -r line || return 1
+    if [ "$#" -eq 1 ]; then line="$1"; else
+        printf 'Cole o código UAI-OK1 recebido do aparelho antigo: '
+        IFS= read -r line || return 1
+    fi
     read -r tag host user port id hostblob extra <<< "$line"
     [[ "$tag" = UAI-OK1 && -z "$extra" ]] && ssh_easy_endpoint "$host" "$user" "$port" && ssh_easy_blob "$hostblob" || { error "Código inválido."; return 1; }
     aws_validar_config || return 1
@@ -158,7 +169,7 @@ ssh_easy_finish() {
     [[ "$own" = "$id" ]] || { error "O código pertence a outra chave/aparelho."; return 1; }
     fp=$(ssh_easy_id "$hostblob") || return 1
     info "Servidor: $user@$host:$port | Identidade: $fp"
-    confirmar_acao "Recebeu este código diretamente do seu aparelho antigo e confia nele?" || return 0
+    [ "$#" -eq 1 ] || confirmar_acao "Recebeu este código diretamente do seu aparelho antigo e confia nele?" || return 0
     AWS_HOST="$host" AWS_USER="$user" AWS_PORT="$port"
     target="$host"; [ "$port" = 22 ] || target="[$host]:$port"
     known="$HOME/.ssh/known_hosts"

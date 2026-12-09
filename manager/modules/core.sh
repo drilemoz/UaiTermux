@@ -136,6 +136,16 @@ adquirir_bloqueio() {
     if [ -n "$antigo" ] && kill -0 "$antigo" 2>/dev/null; then
         cmd_antigo=$(tr '\0' ' ' < "/proc/$antigo/cmdline" 2>/dev/null || true)
 
+        # Uma operação gráfica SSH não pode ser encerrada pelo menu clássico.
+        if [[ "$cmd_antigo" == *"manager.sh --ssh-nativo "* || "$cmd_antigo" == *"manager.sh --settings-nativo "* ]] && { [ -z "$inicio_antigo" ] || [ "$inicio_antigo" = "$inicio_atual" ]; }; then
+            if [[ "$cmd_antigo" == *"manager.sh --ssh-nativo "* ]]; then
+                printf '%s\n' 'Assistente SSH em operação. Aguarde a conclusão.' >&2
+            else
+                printf '%s\n' 'Configuração gráfica em operação. Aguarde a conclusão.' >&2
+            fi
+            return 1
+        fi
+
         # O token de início impede que um PID reutilizado seja confundido com
         # a sessão antiga. Locks de versões anteriores, sem token, continuam
         # compatíveis desde que o cmdline ainda identifique o Manager.

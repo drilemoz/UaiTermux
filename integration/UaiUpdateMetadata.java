@@ -7,12 +7,17 @@ import java.net.URL;
 import javax.net.ssl.HttpsURLConnection;
 import java.nio.charset.StandardCharsets;
 
-/** Read-only Release lookup. The terminal installer independently validates and downloads assets. */
+/** Strict metadata for an immutable release tag and its verified assets. */
 final class UaiUpdateMetadata {
     private static final String ENDPOINT = "https://github.com/drilemoz/UaiTermux/releases/latest/download/uai-update.tsv";
     final int build;
     final String manager;
-    private UaiUpdateMetadata(int build, String manager) { this.build = build; this.manager = manager; }
+    final String zipSha, apkSha;
+    private UaiUpdateMetadata(int build, String manager, String zipSha, String apkSha) {
+        this.build = build; this.manager = manager; this.zipSha = zipSha; this.apkSha = apkSha;
+    }
+    String filename(boolean apk) { return apk ? "Uai-Termux-alpha."+build+".apk" : "TermuxManager-v"+manager+".zip"; }
+    URL asset(boolean apk) throws IOException { return new URL("https://github.com/drilemoz/UaiTermux/releases/download/v0.1.0-alpha."+build+"/"+filename(apk)); }
 
     static UaiUpdateMetadata parse(String text) throws IOException {
         if (text.length() > 4096 || !text.endsWith("\n") || text.indexOf('\n') != text.length()-1)
@@ -22,7 +27,7 @@ final class UaiUpdateMetadata {
             !p[1].equals("v0.1.0-alpha." + p[2]) || !validVersion(p[3]) ||
             !p[4].matches("[a-f0-9]{64}") || !p[5].matches("[a-f0-9]{64}"))
             throw new IOException("Formato inválido");
-        return new UaiUpdateMetadata(Integer.parseInt(p[2]), p[3]);
+        return new UaiUpdateMetadata(Integer.parseInt(p[2]), p[3], p[4], p[5]);
     }
 
     static boolean validVersion(String s) { return s != null && s.matches("[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}"); }

@@ -50,6 +50,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 custom/tools/validate_sources.py --manager custom/manager
+          (cd custom && sha256sum -c SOURCE_SHA256SUMS)
+          find custom/manager custom/tools -type f -name '*.sh' -print0 | xargs -0 -r -n 1 bash -n
 
       - name: Preparar Java 17
         uses: actions/setup-java@v4

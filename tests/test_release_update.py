@@ -8,9 +8,9 @@ class ReleaseUpdateTests(unittest.TestCase):
     def test_package_and_metadata(self):
         with tempfile.TemporaryDirectory() as d:
             d=Path(d); apk=d/'fake.apk'; apk.write_bytes(b'fixture APK'); out=d/'out'
-            z,a=package(ROOT/'manager',apk,21,out)
+            z,a=package(ROOT/'manager',apk,27,out)
             fields=(out/'uai-update.tsv').read_text().strip().split('\t')
-            self.assertEqual(fields[:4],['1','v0.1.0-alpha.21','21','1.0.156'])
+            self.assertEqual(fields[:4],['1','v0.1.0-alpha.27','27','1.0.162'])
             self.assertEqual(fields[4:], [hashlib.sha256(x.read_bytes()).hexdigest() for x in (z,a)])
             with zipfile.ZipFile(z) as f:
                 self.assertIn('MANIFEST.json',f.namelist());self.assertIn('modules/updater_release.sh',f.namelist())

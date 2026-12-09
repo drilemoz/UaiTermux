@@ -60,10 +60,10 @@ ssh_help_repair_permissions() {
     links=$(stat -c %h "$AWS_KEY" 2>/dev/null) || return 1
     [ "$links" = 1 ] || { error 'A chave tem outros vínculos. Correção automática recusada.'; return 1; }
     info 'Apenas a pasta SSH (700) e a chave selecionada (600) serão protegidas.'
-    confirmar_acao 'Corrigir permissões neste celular?' || return 0
+    [ "${1:-}" = confirmado ] || confirmar_acao 'Corrigir permissões neste celular?' || return 0
     chmod 700 -- "$dir" && chmod 600 -- "$AWS_KEY" || { error 'Não foi possível ajustar as permissões.'; return 1; }
     ok 'Permissões locais corrigidas. Nenhuma chave foi substituída.'
-    if confirmar_acao 'Testar acesso agora?'; then ssh_help_diagnose || return 1; fi
+    if [ "${1:-}" != confirmado ] && confirmar_acao 'Testar acesso agora?'; then ssh_help_diagnose || return 1; fi
 }
 
 ssh_help_reuse_key() {

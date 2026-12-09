@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compile installer with Android stubs and exercise ZIP hash safety and repair."""
+import argparse
 import hashlib
 import os
 import shutil
@@ -30,7 +31,7 @@ def make_assets(folder: Path, extras=None, *, bad_hash=False, version=1):
             z.writestr(key, value)
 
 
-def main():
+def main(previous_manager=None):
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         src = td / 'src'
@@ -107,6 +108,32 @@ public class TestBundle {
   System.out.println("JAVA_BUNDLE_OK");
  }
 }''')
+        (src / 'com/termux/app/UpgradeBundle.java').write_text(r'''package com.termux.app;
+import android.content.Context;
+import android.content.res.AssetManager;
+import java.io.*;
+import java.nio.file.*;
+import java.nio.charset.StandardCharsets;
+public class UpgradeBundle {
+ static void put(File f,String value)throws Exception{f.getParentFile().mkdirs();Files.write(f.toPath(),value.getBytes(StandardCharsets.UTF_8));}
+ static String get(File f)throws Exception{return new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8);}
+ public static void main(String[] a)throws Exception{
+  File files=new File(a[0]),home=new File(files,"home");new File(files,"usr/bin").mkdirs();home.mkdirs();
+  File manager=new File(home,"scripts/manager/manager.sh"),core=new File(home,"scripts/manager/modules/core.sh");
+  TermuxManagerBundle.install(new Context(files,new AssetManager(new File(a[1]))));
+  if(!get(manager).contains("MANAGER_VERSION=\"1.0.161\""))throw new AssertionError("base not installed");
+  put(core,get(core)+"\n# custom local edit\n");
+  String custom=get(core);
+  String[][] personal={{".ssh/test_key","fixture only"},{"Painel/.manager.conf","LOG_MAX_MB=8\n"},{"Painel/projetos/site/index.html","site fixture"},{"scripts/manager/custom.txt","custom data"},{".termux/colors.properties","background=#123456\n"}};
+  for(String[] v:personal)put(new File(home,v[0]),v[1]);
+  Context next=new Context(files,new AssetManager(new File(a[2])));
+  TermuxManagerBundle.install(next);TermuxManagerBundle.install(next);
+  if(!get(manager).contains("MANAGER_VERSION=\"1.0.162\""))throw new AssertionError("upgrade did not occur");
+  if(!get(core).equals(custom))throw new AssertionError("edited module lost");
+  for(String[] v:personal)if(!get(new File(home,v[0])).equals(v[1]))throw new AssertionError(v[0]);
+  System.out.println("JAVA_REAL_MANAGER_UPGRADE_OK");
+ }
+}''')
         (td / 'classes').mkdir()
         subprocess.run(['javac', '--release', '8', '-d', str(td / 'classes'),
                         *map(str, src.rglob('*.java'))], check=True)
@@ -148,6 +175,32 @@ public class TestBundle {
                 raise RuntimeError(label + ' not rejected: ' + result.stdout + result.stderr)
             print('JAVA_' + label + '_OK')
 
+        if previous_manager is not None:
+            def real_assets(folder, content):
+                folder.mkdir()
+                with zipfile.ZipFile(folder / 'termux-manager.bundle.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+                    for name, data in sorted(content.items()):
+                        z.writestr(name, data)
+                (folder / 'termux-manager.bundle-index.tsv').write_text(''.join(f'{n}\t{hashlib.sha256(data).hexdigest()}\n' for n,data in sorted(content.items())))
+            with zipfile.ZipFile(previous_manager) as z:
+                assert z.testzip() is None
+                old_content = {n:z.read(n) for n in z.namelist() if not n.endswith('/')}
+            manager_dir = ROOT / 'manager'
+            content = {p.relative_to(manager_dir).as_posix():p.read_bytes() for p in manager_dir.rglob('*') if p.is_file()}
+            old, new = td / 'actual_old', td / 'actual_new'
+            real_assets(old, old_content); real_assets(new, content)
+            files = td / 'actual_files'
+            result = subprocess.run(['java','-cp',str(td/'classes'),'com.termux.app.UpgradeBundle',str(files),str(old),str(new)],text=True,capture_output=True,check=True)
+            assert 'JAVA_REAL_MANAGER_UPGRADE_OK' in result.stdout
+            installed = files / 'home/scripts/manager'
+            for name, data in content.items():
+                if name != 'modules/core.sh':
+                    assert (installed/name).read_bytes() == data, name
+            print('JAVA_REAL_MANAGER_UPGRADE_OK: actual 1.0.161 → 1.0.162; managed files, fixture key, configuration, project and edited module verified')
+
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--previous-manager', type=Path, help='Optional alpha.26 Manager ZIP for real-source upgrade regression')
+    main(parser.parse_args().previous_manager)
+
