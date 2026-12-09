@@ -357,46 +357,45 @@ projeto_resumo_rapido() {
 # ============================================================================
 
 gerenciar_projetos() {
+    local pagina=0 por_pagina=8 total paginas inicio fim i caminho nome entrada escolha
+    local -a opcoes
     while true; do
         descobrir_entradas
-        if [ ${#PROJETOS_ENCONTRADOS[@]} -eq 0 ]; then
-            cabecalho_tela "📂 Meus projetos" "Nenhum projeto detectado"
-            caixa_simples "📭 Lista vazia" "Use a importação assistida para adicionar seu primeiro projeto."
-            rodape_atalhos "[0] Voltar  •  [A] AL Sistemas  •  [I] IguatamaOnline  •  [L] Limpeza"
-            ler_opcao
-            case "${RESPOSTA_MENU,,}" in 0) return ;; a) menu_aws_alsistemas ;; i) menu_aws_meusite ;; l) menu_exclusao_painel ;; *) feedback_curto "Opção inválida." ;; esac
-            continue
-        fi
-
-        local i=1 entrada caminho origem total_ativos=0
-        local -a opcoes=()
-        for entrada in "${PROJETOS_ENCONTRADOS[@]}"; do
-            caminho="${entrada%%|*}"; origem="${entrada##*|}"
+        total=${#PROJETOS_ENCONTRADOS[@]}
+        paginas=$(((total + por_pagina - 1) / por_pagina))
+        (( paginas > 0 )) || paginas=1
+        (( pagina < paginas )) || pagina=$((paginas-1))
+        inicio=$((pagina*por_pagina)); fim=$((inicio+por_pagina))
+        (( fim <= total )) || fim=$total
+        opcoes=()
+        for ((i=inicio; i<fim; i++)); do
+            entrada="${PROJETOS_ENCONTRADOS[i]}"; caminho="${entrada%%|*}"
             nome_amigavel_projeto "$caminho"
-            projeto_resumo_rapido "$caminho"
-            total_ativos=$((total_ativos + ${PROJ_COMPONENTES_ATIVOS:-0}))
-            opcoes+=("$i|📦|$NOME_PROJETO$([ "$PROJETO_TEM_APELIDO" = true ] && printf ' ⭐')|$PROJ_RESUMO")
-            i=$((i+1))
+            # Nomes vindos de pastas não devem inserir controles no terminal.
+            nome="$(printf '%s' "$NOME_PROJETO" | tr -d '[:cntrl:]' | tr '|' '/')"
+            opcoes+=("$((i-inicio+1))|$nome")
         done
-        opcoes+=("A|☁️|AL Sistemas na AWS|Enviar ZIP e atualizar EC2 com backup")
-        opcoes+=("I|📰|IguatamaOnline na AWS|Verificar, corrigir ou atualizar Meu-Site")
-        opcoes+=("L|🧹|Limpeza do Painel|Excluir projetos e backups com confirmação")
-        menu_unificado "📂 MEUS PROJETOS" \
-            "${#PROJETOS_ENCONTRADOS[@]} projeto(s) • ${total_ativos} componente(s) ativo(s)" \
-            "[0] Voltar  •  [número] Abrir  •  [A] AL Sistemas  •  [I] IguatamaOnline  •  [L] Limpeza" \
-            "${opcoes[@]}"
-        ler_opcao
-        case "${RESPOSTA_MENU,,}" in
+        (( pagina == 0 )) || opcoes+=("P|Página anterior")
+        (( pagina+1 >= paginas )) || opcoes+=("N|Próxima página")
+        opcoes+=("B|Importar projeto" "R|Restaurar backup" "L|Organizar e limpar" "0|Voltar")
+        menu_compacto "Projetos deste celular" "$total projeto(s) - página $((pagina+1))/$paginas" "${opcoes[@]}"
+        ler_opcao || return 0
+        escolha="${RESPOSTA_MENU,,}"
+        case "$escolha" in
             0) return ;;
-            l) menu_exclusao_painel ;;
-            a) menu_aws_alsistemas ;;
+            n) if (( pagina+1 < paginas )); then pagina=$((pagina+1)); fi ;;
+            p) if (( pagina > 0 )); then pagina=$((pagina-1)); fi ;;
+            b) importar_projeto ;;
             i) menu_aws_meusite ;;
+            r) menu_restaurar_backup_projeto ;;
+            l) menu_exclusao_painel ;;
+            a) menu_aws_alsistemas ;; # Compatibilidade com atalho antigo
             *)
-                if [[ "$RESPOSTA_MENU" =~ ^[0-9]+$ ]] && [ "$RESPOSTA_MENU" -ge 1 ] && [ "$RESPOSTA_MENU" -le ${#PROJETOS_ENCONTRADOS[@]} ]; then
-                    entrada="${PROJETOS_ENCONTRADOS[$((RESPOSTA_MENU-1))]}"
+                if [[ "$escolha" =~ ^[1-8]$ ]] && (( inicio+escolha-1 < fim )); then
+                    entrada="${PROJETOS_ENCONTRADOS[inicio+escolha-1]}"
                     tela_projeto "${entrada%%|*}"
                 else
-                    feedback_curto "Opção inválida."
+                    feedback_curto "Escolha um número do menu."
                 fi
                 ;;
         esac
@@ -611,6 +610,8 @@ source "$PROJECTS_MODULE_DIR/projects_restore.sh"
 # Hospedagem remota: não transforma o servidor em projeto local do Painel.
 # shellcheck source=/dev/null
 source "$PROJECTS_MODULE_DIR/projects_aws.sh"
+source "$PROJECTS_MODULE_DIR/projects_ssh_easy.sh"
+source "$PROJECTS_MODULE_DIR/projects_ssh_help.sh"
 # Atalho independente do site; usa a mesma conexão SSH configurada.
 # shellcheck source=/dev/null
 source "$PROJECTS_MODULE_DIR/projects_meusite.sh"

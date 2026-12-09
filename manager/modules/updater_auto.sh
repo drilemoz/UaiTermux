@@ -46,30 +46,18 @@ auto_update_marcar_consulta() {
 
 verificar_atualizacoes_ao_iniciar() {
     auto_update_deve_verificar || return 0
-    printf '\n🔎 Verificando atualizações do Manager no GitHub...\n'
-    local consulta_rc=0
-    GITHUB_UPDATE_INTERACTIVE=false
-    GITHUB_UPDATE_AUTO_FAST=true
-    GITHUB_CURL_ERROR=""
-    consultar_atualizacao_github || consulta_rc=$?
-    GITHUB_UPDATE_AUTO_FAST=false
-    if [ "$consulta_rc" -ne 0 ]; then
+    printf '\nVerificando publicações do Uai Termux...\n'
+    if ! uai_release_query; then
         auto_update_marcar_consulta erro
-        printf 'ℹ Sem atualização automática no momento (rede indisponível ou consulta falhou).\n'
+        printf 'Sem Release compatível no momento.\n'
         return 0
     fi
-    # Registrar antes da pergunta e eventual exec após instalar. Na abertura
-    # seguinte, não incomoda o usuário novamente nem interrompe o pós-update.
     auto_update_marcar_consulta ok
-    case "$GITHUB_UPDATE_STATE" in
-        new)
-            # A apresentação do changelog e a instalação continuam sujeitas
-            # às confirmações existentes no instalador transacional.
-            processar_atualizacao_github_consultada || true
-            ;;
-        same|older)
-            printf '✔ Manager %s: nenhuma versão mais nova disponível.\n' "$MANAGER_VERSION"
-            ;;
-    esac
+    local installed
+    installed="$(uai_app_build || true)"
+    if versao_semver_maior "$UAI_RELEASE_MANAGER" "$MANAGER_VERSION" ||
+        { [ -n "$installed" ] && (( installed < UAI_RELEASE_BUILD )); }; then
+        printf 'Nova atualização disponível! Abra Atualizações (6).\n'
+    fi
     return 0
 }

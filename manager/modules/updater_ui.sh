@@ -63,8 +63,12 @@ selecionar_atualizacao_lista() {
 
 
 atualizar_manager_local() {
+    uai_release_menu
+}
+
+atualizar_manager_avancado() {
     while true; do
-        menu_unificado "🔄 Atualizar Manager" "GitHub main ou arquivo local"             "[0] Voltar  •  [1–4] Selecionar"             "1|🌐|Verificar no GitHub|Comparar com a main"             "2|📦|Atualizar por ZIP|Pacote salvo em Downloads"             "3|🧩|Atualizar um módulo|Substituir um arquivo .sh"             "4|🕘|Ver última atualização|Data, arquivo e status"
+        menu_unificado "🔄 Atualizar Manager" "Atualização manual e histórico"             "[0] Voltar  •  [1–4] Selecionar"             "1|🌐|Verificar no GitHub|Consultar código no GitHub"             "2|📦|Atualizar por ZIP|Pacote salvo em Downloads"             "3|🧩|Atualizar um módulo|Substituir um script (avançado)"             "4|🕘|Ver última atualização|Data, arquivo e status"
         ler_opcao
         case "$RESPOSTA_MENU" in
             1)

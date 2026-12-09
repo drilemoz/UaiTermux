@@ -197,6 +197,38 @@ def add_sessions_button_to_extra_keys_java(source: str) -> str:
                          "Termux sessions button helper")
 
 
+def add_manager_panel_to_extra_keys_java(source: str) -> str:
+    """Append a native UAI shortcut without modifying persisted user keys."""
+    anchor = '    private static String withSessionsButton(String configuredKeys) throws JSONException {'
+    source = replace_exact(source, anchor, """    private static String withSessionsButton(String configuredKeys) throws JSONException {
+        return withManagerButton(withSessionsButtonOnly(configuredKeys));
+    }
+
+    private static String withManagerButton(String configuredKeys) throws JSONException {
+        JSONArray rows = new JSONArray(configuredKeys);
+        for (int i = 0; i < rows.length(); i++) {
+            JSONArray row = rows.getJSONArray(i);
+            for (int j = 0; j < row.length(); j++) {
+                Object item = row.get(j);
+                if ("UAI_MANAGER".equals(item) || (item instanceof JSONObject &&
+                        "UAI_MANAGER".equals(((JSONObject) item).optString("key")))) return configuredKeys;
+            }
+        }
+        JSONObject button = new JSONObject();
+        button.put("key", "UAI_MANAGER");
+        button.put("display", "UAI");
+        if (rows.length() == 0) rows.put(new JSONArray().put(button));
+        else rows.getJSONArray(rows.length() - 1).put(button);
+        return rows.toString();
+    }
+
+    private static String withSessionsButtonOnly(String configuredKeys) throws JSONException {""", 'native panel JSON anchor')
+    return replace_exact(source, '        if ("KEYBOARD".equals(key)) {',
+        '        if ("UAI_MANAGER".equals(key)) {\n'
+        '            com.termux.app.UaiManagerPanel.show(mActivity, mTermuxTerminalSessionActivityClient);\n'
+        '        } else if ("KEYBOARD".equals(key)) {', 'native panel click anchor')
+
+
 def integrate(upstream: Path, manager: Path, build_number: int) -> None:
     if build_number < 1 or build_number > 999:
         raise RuntimeError("build_number must be in the range 1..999")
@@ -214,6 +246,8 @@ def integrate(upstream: Path, manager: Path, build_number: int) -> None:
 
     # Calculate all patches and validate source anchors before touching upstream.
     extra_keys = add_sessions_button_to_extra_keys_java(extra_keys_path.read_text(encoding="utf-8"))
+    if build_number >= 15:
+        extra_keys = add_manager_panel_to_extra_keys_java(extra_keys)
     content = installer_path.read_text(encoding="utf-8")
     callback = 'activity.runOnUiThread(whenDone);'
     content = replace_exact(content, callback, 'TermuxManagerBundle.install(activity);\n                ' + callback, "fresh bootstrap callback")
@@ -299,6 +333,11 @@ def integrate(upstream: Path, manager: Path, build_number: int) -> None:
         copies = {destination: ROOT / 'integration/TermuxManagerBundle.java',
                   upstream / ASSET: bundle,
                   upstream / LEGACY_INDEX_ASSET: legacy_index}
+        if build_number >= 15:
+            panel = ROOT / "integration/UaiManagerPanel.java"
+            if not panel.is_file():
+                raise RuntimeError("Missing native Manager panel")
+            copies[upstream / APP_JAVA / panel.name] = panel
         for icon_file in images:
             copies[upstream / 'app/src/main/res' / icon_file.relative_to(brand)] = icon_file
         for xml_file in brand.rglob('*.xml'):

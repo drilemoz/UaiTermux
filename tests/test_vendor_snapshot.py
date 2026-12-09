@@ -8,8 +8,8 @@ class ManagerSourceTests(unittest.TestCase):
     def test_manifest(self):
         folder=ROOT/'manager'
         m=validate_manager(folder)
-        self.assertEqual(m['version'],'1.0.143')
-        self.assertEqual(len(m['files']),157)
+        self.assertEqual(m['version'],'1.0.150')
+        self.assertEqual(len(m['files']),160)
     def test_all_source_files_declared(self):
         folder=ROOT/'manager'
         m=json.loads((folder/'MANIFEST.json').read_text())

@@ -58,6 +58,9 @@ class TermuxTerminalExtraKeys {
             String extraKeysStyle = (String) mActivity.getProperties().getInternalPropertyValue(TermuxPropertyConstants.KEY_EXTRA_KEYS_STYLE, true);
     }
     mExtraKeysInfo = new ExtraKeysInfo(TermuxPropertyConstants.DEFAULT_IVALUE_EXTRA_KEYS, TermuxPropertyConstants.DEFAULT_IVALUE_EXTRA_KEYS_STYLE, ExtraKeysConstants.CONTROL_CHARS_ALIASES);
+    public void onTerminalExtraKeyButtonClick(String key) {
+        if ("KEYBOARD".equals(key)) {}
+    }
     public ExtraKeysInfo getExtraKeysInfo() { return null; }
 }
 ''')
@@ -117,7 +120,9 @@ class TermuxTerminalExtraKeys {
             import shutil
             shutil.copytree(ROOT / "manager", manager)
             integrate.integrate(app, manager, int((ROOT / "BUILD_NUMBER").read_text()))
-            self.assertIn('versionCode 118008', (app / "app/build.gradle").read_text())
+            self.assertTrue((app / integrate.APP_JAVA / 'UaiManagerPanel.java').is_file())
+            self.assertIn('UaiManagerPanel.show(mActivity, mTermuxTerminalSessionActivityClient)', (app / integrate.EXTRA_KEYS).read_text())
+            self.assertIn('versionCode 118015', (app / "app/build.gradle").read_text())
             self.assertIn('withSessionsButton(extrakeys)',
                           (app / integrate.EXTRA_KEYS).read_text())
             self.assertIn('termux_manager_toolbar_background',
@@ -126,8 +131,8 @@ class TermuxTerminalExtraKeys {
             with zipfile.ZipFile(app / integrate.ASSET) as bundled:
                 self.assertEqual(set(index), set(bundled.namelist()))
                 release = json.loads(bundled.read('MANIFEST.json'))
-                self.assertEqual(release['version'], '1.0.143')
-                self.assertEqual(len(release['files']), 157)
+                self.assertEqual(release['version'], '1.0.150')
+                self.assertEqual(len(release['files']), 160)
                 self.assertIn('modules/runtime_processes.sh', bundled.namelist())
                 self.assertIn('modules/import_wizard.sh', bundled.namelist())
                 self.assertIn('tools/test-iniciar-tudo-133.sh', bundled.namelist())

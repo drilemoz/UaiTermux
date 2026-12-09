@@ -128,7 +128,7 @@ menu_sobre_manager() {
         caixa_linha_baixo
         rodape_atalhos "[0] Voltar  •  [1–3] Selecionar"
 
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) abrir_repositorio_manager ;;
             2) mostrar_changelog_manager ;;
@@ -222,7 +222,7 @@ menu_projetos_hub() {
             "4|♻️|Restaurar backup|Validar e recuperar TAR.GZ" \
             "5|☁️|AL Sistemas na AWS|Atualizar painel da EC2 por ZIP e SSH" \
             "6|📰|IguatamaOnline na AWS|Verificar, corrigir e atualizar Meu-Site"
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) gerenciar_projetos ;;
             2) importar_projeto ;;
@@ -246,7 +246,7 @@ menu_ambiente_hub() {
             "3|🔎|Diagnóstico rápido|$(termux_origem_resumida)" \
             "4|📊|Recursos do aparelho|RAM, carga da CPU e armazenamento" \
             "5|⌨️|Comandos favoritos|Atalhos locais com confirmação"
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) menu_instalar_ferramentas ;;
             2) menu_ambiente_termux ;;
@@ -263,11 +263,11 @@ menu_manager_hub() {
     while true; do
         menu_unificado "⚙️ MANAGER" "Configuração, atualização e suporte" \
             "[0] Voltar  •  [1–4] Selecionar" \
-            "1|🔄|Atualizar Manager|GitHub main ou arquivo local" \
+            "1|🔄|Atualizações|Aplicativo, Manager e arquivos locais" \
             "2|⚙️|Configurações|Preferências e manutenção" \
             "3|📘|Sobre|Versão, ambiente e desenvolvedor" \
             "4|❓|Ajuda|Instalação, atualização e problemas"
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) atualizar_manager_local ;;
             2) menu_configuracoes ;;
@@ -285,7 +285,7 @@ menu_ajuda_sobre_hub() {
             "[0] Voltar  •  [1–2] Selecionar" \
             "1|❓|Ajuda|Instalação e problemas" \
             "2|📘|Sobre|Versão, ambiente e desenvolvedor"
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) menu_ajuda ;;
             2) menu_sobre_manager ;;
@@ -295,7 +295,7 @@ menu_ajuda_sobre_hub() {
     done
 }
 
-menu_principal() {
+menu_principal_classico() {
     while true; do
         local ativos=0 projetos=0 pf resumo_status ativos_desc="0 componente(s) ativo(s)"
         if [ "${MODO_ECONOMICO:-false}" = true ]; then
@@ -316,18 +316,19 @@ menu_principal() {
             ativos_desc="$ativos componente(s) ativo(s)"
         fi
 
-        menu_unificado "🧰 UAI TERMUX — VERSÃO $MANAGER_VERSION" "$resumo_status" \
-            "[0] Sair  •  [1–9] Selecionar" \
+        menu_unificado_classico "🧰 UAI TERMUX — VERSÃO $MANAGER_VERSION" "$resumo_status" \
+            "[0] Voltar  •  [1–9 / S] Selecionar" \
             "1|📁|Gerenciar projetos|Abrir, testar e organizar" \
             "2|🚦|Central de execução|Projetos, PHP, Node, MariaDB e phpMyAdmin" \
             "3|📦|Importar projeto|Pasta, arquivo ou ZIP" \
             "4|🐧|Linux no celular|Distros, PRoot e Termux:X11" \
             "5|🛠️|Ambiente e ferramentas|Termux e pacotes" \
-            "6|🔄|Atualizar Manager|GitHub main ou arquivo local" \
+            "6|🔄|Atualizações|Aplicativo, Manager e arquivos locais" \
             "7|⚙️|Configurações|Preferências e manutenção" \
             "8|❓|Ajuda e Sobre|Manual, versão e desenvolvedor" \
-            "9|📂|Explorer de arquivos|Navegar, copiar, mover, renomear, excluir"
-        ler_opcao
+            "9|📂|Explorer de arquivos|Navegar, copiar, mover, renomear, excluir" \
+            "S|🔑|Central SSH|Configurar este celular ou autorizar outro"
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) gerenciar_projetos ;;
             2) menu_processos_ativos ;;
@@ -338,8 +339,98 @@ menu_principal() {
             7) menu_configuracoes ;;
             8) menu_ajuda_sobre_hub ;;
             9) menu_explorer ;;
-            0) echo -e "${C_GREEN}Até mais!${C_RESET}"; exit 0 ;;
+            S|s) menu_ssh_easy ;;
+            0) return ;;
             *) warn "Opção inválida."; pause ;;
+        esac
+    done
+}
+
+# Menus compactos: uma linha por ação, sem molduras nem varreduras de disco.
+# As operações reais continuam nos módulos existentes.
+menu_servidores_inicio() {
+    local resumo
+    while true; do
+        resumo="$(aws_status_local)"
+        menu_compacto "Meus servidores" "$resumo" \
+            "1|Iguatama Online" "2|AL Sistemas" \
+            "3|Configurar acesso neste celular" \
+            "4|Testar acesso ao servidor" "5|Abrir terminal do servidor" \
+            "0|Voltar"
+        ler_opcao || return 0
+        case "$RESPOSTA_MENU" in
+            1) menu_aws_meusite ;;
+            2) menu_aws_alsistemas ;;
+            3|s|S) menu_ssh_easy ;;
+            4) ssh_help_diagnose || true; pause ;;
+            5) aws_abrir_terminal || true ;;
+            0) return ;;
+            *) warn "Escolha um número do menu."; pause ;;
+        esac
+    done
+}
+
+menu_projetos_inicio() {
+    while true; do
+        menu_compacto "Meus projetos" "Projetos salvos neste celular" \
+            "1|Abrir projeto" "2|Importar projeto" \
+            "3|Restaurar backup" "4|Aplicativos em execução" \
+            "5|Organizar e limpar projetos" "0|Voltar"
+        ler_opcao || return 0
+        case "$RESPOSTA_MENU" in
+            1) gerenciar_projetos ;;
+            2) importar_projeto ;;
+            3) menu_restaurar_backup_projeto ;;
+            4) menu_processos_ativos ;;
+            5) menu_exclusao_painel ;;
+            0) return ;;
+            *) warn "Escolha um número do menu."; pause ;;
+        esac
+    done
+}
+
+menu_ferramentas_inicio() {
+    while true; do
+        menu_compacto "Ferramentas" "Escolha o que fazer" \
+            "1|Termux e pacotes" "2|Linux no celular" \
+            "3|Comandos favoritos" "4|Recursos do aparelho" \
+            "5|Diagnóstico rápido" "6|Preciso de ajuda" "0|Voltar"
+        ler_opcao || return 0
+        case "$RESPOSTA_MENU" in
+            1) menu_ambiente_hub ;;
+            2) menu_linux_celular ;;
+            3) menu_comandos_favoritos ;;
+            4) menu_painel_recursos ;;
+            5) verificar_ambiente_termux ;;
+            6) menu_ajuda_guiada ;;
+            0) return ;;
+            *) warn "Escolha um número do menu."; pause ;;
+        esac
+    done
+}
+
+menu_principal() {
+    while true; do
+        menu_compacto "Uai Termux" "Manager $MANAGER_VERSION" \
+            "1|Meus servidores" "2|Meus projetos" \
+            "3|Executar aplicativos" "4|Meus arquivos" \
+            "5|Atualizações" "6|Ferramentas" "7|Configurações" \
+            "?|Ajuda" "H|Preciso de ajuda" "S|Acesso SSH" "C|Menu clássico" "0|Sair"
+        ler_opcao || return 0
+        case "$RESPOSTA_MENU" in
+            1) menu_servidores_inicio ;;
+            2) menu_projetos_inicio ;;
+            3) menu_processos_ativos ;;
+            4) menu_explorer ;;
+            5) atualizar_manager_local ;;
+            6) menu_ferramentas_inicio ;;
+            7) menu_configuracoes ;;
+            \?|8) menu_ajuda_sobre_hub ;;
+            s|S) menu_ssh_easy ;;
+            h|H) menu_ajuda_guiada ;;
+            c|C) menu_principal_classico ;;
+            0) printf '%s\n' "Até mais!"; return ;;
+            *) warn "Escolha um número do menu."; pause ;;
         esac
     done
 }
@@ -348,7 +439,40 @@ menu_principal() {
 # PONTO DE ENTRADA
 # ============================================================================
 
+# Fixed native routes; no eval, no shell text supplied by Android.
+painel_rota_valida() {
+    case "$1" in
+        iguatama|alsistemas|ssh|projetos|execucao|arquivos|atualizacoes|ferramentas|configuracoes|ajuda|inicio) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+painel_abrir_rota() {
+    case "$1" in
+        iguatama) menu_aws_meusite ;;
+        alsistemas) menu_aws_alsistemas ;;
+        ssh) menu_ssh_easy ;;
+        projetos) menu_projetos_inicio ;;
+        execucao) menu_processos_ativos ;;
+        arquivos) menu_explorer ;;
+        atualizacoes) atualizar_manager_local ;;
+        ferramentas) menu_ferramentas_inicio ;;
+        configuracoes) menu_configuracoes ;;
+        ajuda) menu_ajuda_guiada ;;
+        inicio) menu_principal ;;
+        *) return 2 ;;
+    esac
+}
+
 main() {
+    local rota=""
+    if [ "${1:-}" = --painel ]; then
+        if [ "$#" -ne 2 ] || ! painel_rota_valida "${2:-}"; then
+            printf '%s\n' 'Opção do painel inválida.' >&2; return 2
+        fi
+        rota="$2"
+        MANAGER_PAINEL_NATIVO=true
+    fi
     garantir_cwd_existente || { printf 'Erro: não foi possível recuperar um diretório de trabalho válido.\n' >&2; exit 1; }
     setup_dirs
     inicializar_diagnosticos
@@ -384,6 +508,10 @@ main() {
     if [ "$pronto_ao_iniciar" = true ]; then
         verificar_atualizacoes_ao_iniciar || true
     fi
-    menu_principal
+    if [ -n "$rota" ]; then
+        painel_abrir_rota "$rota"
+    else
+        menu_principal
+    fi
 }
 

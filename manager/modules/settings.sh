@@ -15,12 +15,14 @@ alternar_config_bool() {
 
 menu_config_aparencia() {
     while true; do
-        menu_unificado "🎨 Aparência" "Interface do Manager" "[0] Voltar"             "1|🎨|Cores: $(estado_bool "$CORES_ATIVADAS")|Realce ANSI"             "2|📝|Descrições: $(estado_bool "$DESCRICOES_ATIVADAS")|Texto abaixo das opções"             "3|✨|Ícones: $(estado_bool "$ICONES_ATIVADOS")|Símbolos nos menus"
-        ler_opcao
+        menu_unificado "🎨 Aparência" "Interface do Manager" "[0] Voltar"             "1|🎨|Cores: $(estado_bool "$CORES_ATIVADAS")|Realce ANSI"             "2|📝|Descrições: $(estado_bool "$DESCRICOES_ATIVADAS")|Texto abaixo das opções"             "3|✨|Ícones: $(estado_bool "$ICONES_ATIVADOS")|Símbolos nos menus" \
+            "4||Menus compactos: $(estado_bool "$MENU_COMPACTO")|Desative para voltar às molduras clássicas"
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) alternar_config_bool CORES_ATIVADAS; aplicar_cores ;;
             2) alternar_config_bool DESCRICOES_ATIVADAS ;;
             3) alternar_config_bool ICONES_ATIVADOS ;;
+            4) alternar_config_bool MENU_COMPACTO ;;
             0) return ;;
             *) feedback_curto "Opção inválida." ;;
         esac
@@ -30,7 +32,7 @@ menu_config_aparencia() {
 menu_config_caminhos() {
     while true; do
         menu_unificado "📂 Pastas e caminhos" "Estrutura atual" "[0] Voltar"             "1|📁|Painel|$(caminho_curto "$PAINEL_DIR")"             "2|📁|Projetos|$(caminho_curto "$PROJETOS_DIR")"             "3|💾|Backups de projetos|Download/projetos/backups"             "4|📥|Redetectar Downloads|Localizar pasta acessível"             "5|🔙|Restaurar caminhos padrão|Usar ~/Painel"
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1|2|3) caixa_simples "📘 Caminho protegido" "A versão 1.0 mantém a estrutura em ~/Painel." "Isso evita quebrar projetos e PIDs."; pause ;;
             4) resolver_downloads_dir && ok "Downloads: $(caminho_curto "$DOWNLOADS_DIR")" || error "Downloads não encontrado."; pause ;;
@@ -44,7 +46,7 @@ menu_config_caminhos() {
 menu_config_importacao() {
     while true; do
         menu_unificado "📦 Importação" "Preferências de cópia" "[0] Voltar"             "1|🧹|Exclusões padrão|$EXCLUSOES_PADRAO"             "2|📍|Destino padrão|$DESTINO_IMPORTACAO_PADRAO"             "3|⚠|Conflitos|$CONFLITO_PADRAO"             "4|✅|Confirmar cópia: $(estado_bool "$CONFIRMAR_COPIA")|Revisão antes de copiar"             "5|🧽|Limpar temporários: $(estado_bool "$LIMPAR_TEMPORARIOS_AUTO")|Remover extrações antigas"
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) read -rp "Padrões separados por espaço: " novo; [ -n "$novo" ] && EXCLUSOES_PADRAO="$novo"; salvar_config ;;
             2) read -rp "Destino [perguntar/painel/projetos]: " novo; [[ "$novo" =~ ^(perguntar|painel|projetos)$ ]] && DESTINO_IMPORTACAO_PADRAO="$novo"; salvar_config ;;
@@ -60,7 +62,7 @@ menu_config_importacao() {
 menu_config_execucao() {
     while true; do
         menu_unificado "🚀 Execução" "Comportamento dos projetos" "[0] Voltar"             "1|🌐|Abrir navegador: $(estado_bool "$ABRIR_NAVEGADOR_AUTO")|Após detectar a porta"             "2|✅|Confirmar execução: $(estado_bool "$CONFIRMAR_EXECUCAO")|Revisar antes de iniciar"             "3|📋|Log em falha: $(estado_bool "$MOSTRAR_LOG_FALHA")|Mostrar últimas linhas"             "4|🕒|Tempo de porta: ${TEMPO_DETECTAR_PORTA}s|Espera pelo frontend"
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) alternar_config_bool ABRIR_NAVEGADOR_AUTO ;;
             2) alternar_config_bool CONFIRMAR_EXECUCAO ;;
@@ -75,7 +77,7 @@ menu_config_execucao() {
 menu_config_limpeza() {
     while true; do
         menu_unificado "🧹 Exclusões e limpeza" "Arquivos temporários e registros" "[0] Voltar"             "1|🧽|Limpar temporários agora|Remover extrações abandonadas"             "2|📋|Limpar logs antigos|Preservar o log atual"             "3|📦|Limite dos logs: ${LOG_MAX_MB} MB|Rotação automática"             "4|🧹|Exclusões de cópia|$EXCLUSOES_PADRAO"
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) rm -rf "$TMP_ROOT"/session_* 2>/dev/null || true; mkdir -p "$SESSION_TMP_DIR"; ok "Temporários limpos."; pause ;;
             2) find "$LOG_DIR" -maxdepth 1 -type f -name '*.log.1' -delete 2>/dev/null; ok "Logs antigos removidos."; pause ;;
@@ -90,7 +92,7 @@ menu_config_limpeza() {
 menu_config_comportamento() {
     while true; do
         menu_unificado "🔔 Comportamento" "Inicialização e registros" "[0] Voltar"             "1|🔎|Diagnóstico na abertura: $(estado_bool "$DIAGNOSTICO_NA_ABERTURA")|Exibir ambiente ao iniciar"             "2|👋|Executar assistente inicial|Abrir novamente manualmente"             "3|📦|Limite dos logs: ${LOG_MAX_MB} MB|Rotação automática"             "4|⏳|Pausa de erro: ${PAUSA_ERRO_SEGUNDOS}s|Tempo antes de redesenhar"             "5|🔋|Modo econômico: $(estado_bool "$MODO_ECONOMICO")|Menos varreduras no menu inicial"             "6|🔄|Buscar atualizações ao abrir: $(estado_bool "$AUTO_UPDATE_ENABLED")|No máximo uma consulta diária; instalação confirmada"
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) alternar_config_bool DIAGNOSTICO_NA_ABERTURA ;;
             2) rm -f "$FIRST_RUN_FILE"; assistente_primeira_execucao ;;

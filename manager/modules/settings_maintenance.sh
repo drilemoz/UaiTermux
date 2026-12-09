@@ -99,11 +99,11 @@ EOF
 
 menu_manutencao_manager() {
     while true; do
-        menu_unificado "🛠️ Manutenção do Manager" "Restauração e desinstalação" \
+        menu_unificado "🛠️ Restaurar ou desinstalar Manager" "Restauração e desinstalação" \
             "[0] Voltar  •  [1–2] Selecionar" \
             "1|♻️|Restaurar instalação|Limpa ajustes e abre o assistente inicial" \
             "2|🗑️|Desinstalar Manager|Remove o aplicativo e preserva projetos"
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) restaurar_manager_instalacao_limpa ;;
             2) desinstalar_manager_completamente ;;
@@ -115,7 +115,7 @@ menu_manutencao_manager() {
 
 restaurar_config_padrao() {
     confirmar_acao "Restaurar preferências sem apagar projetos ou backups?" || return
-    CORES_ATIVADAS=true; DESCRICOES_ATIVADAS=true; ICONES_ATIVADOS=true
+    CORES_ATIVADAS=true; MENU_COMPACTO=true; DESCRICOES_ATIVADAS=true; ICONES_ATIVADOS=true
     ABRIR_NAVEGADOR_AUTO=true; CONFIRMAR_EXECUCAO=true; MOSTRAR_LOG_FALHA=true
     DIAGNOSTICO_NA_ABERTURA=false; LIMPAR_TEMPORARIOS_AUTO=true
     TEMPO_DETECTAR_PORTA=15; PAUSA_ERRO_SEGUNDOS=1; LOG_MAX_MB=5
@@ -137,13 +137,13 @@ menu_configuracoes() {
             "6|🔔|Comportamento|Inicialização e confirmações" \
             "7|🐟|Fish Shell|Instalar e configurar" \
             "8|🔄|Restaurar padrões|Não apaga projetos" \
-            "9|🩺|Central de Diagnóstico|Manager, projetos e Termux" \
-            "10|🧹|Limpeza do Painel|Projetos e backups" \
-            "11|🛠️|Manutenção do Manager|Restaurar ou desinstalar" \
+            "9|🩺|Ver problemas e relatórios|Manager, projetos e Termux" \
+            "10|🧹|Limpar projetos e backups|Projetos e backups" \
+            "11|🛠️|Restaurar ou desinstalar Manager|Restaurar ou desinstalar" \
             "12|⚡|Atalhos do Manager|Comandos manager e mm" \
             "13|🐙|GitHub|Conta, identidade e repositórios" \
             "14|⌨️|Comandos favoritos|Adicionar, executar e remover"
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) menu_config_aparencia ;;
             2) menu_config_caminhos ;;
@@ -211,7 +211,7 @@ excluir_painel_inteiro() {
     restaurar_bloqueio_atual
     CORES_ATIVADAS=true
     EXCLUSOES_PADRAO="node_modules .git dist build"
-    DESCRICOES_ATIVADAS=true; ICONES_ATIVADOS=true; ABRIR_NAVEGADOR_AUTO=true
+    MENU_COMPACTO=true; DESCRICOES_ATIVADAS=true; ICONES_ATIVADOS=true; ABRIR_NAVEGADOR_AUTO=true
     CONFIRMAR_EXECUCAO=true; MOSTRAR_LOG_FALHA=true; DIAGNOSTICO_NA_ABERTURA=false
     LIMPAR_TEMPORARIOS_AUTO=true; TEMPO_DETECTAR_PORTA=15; PAUSA_ERRO_SEGUNDOS=1
     LOG_MAX_MB=5; LOG_MAX_BYTES=$((5*1024*1024))

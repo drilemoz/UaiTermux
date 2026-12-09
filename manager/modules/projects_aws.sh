@@ -127,6 +127,36 @@ aws_configurar() {
     pause
 }
 
+# Estado estritamente local: não confundir presença da chave com conexão.
+aws_status_local() {
+    aws_carregar_config
+    if aws_validar_config >/dev/null 2>&1; then
+        printf '%s' 'Chave local configurada; acesso ainda não testado nesta tela.'
+    else
+        printf '%s' 'Acesso precisa de configuração. Escolha a Central SSH.'
+    fi
+}
+
+aws_abrir_terminal() {
+    aws_carregar_config
+    if ! aws_validar_config; then pause; return 1; fi
+    if ! command -v ssh >/dev/null 2>&1; then
+        warn "SSH não instalado. Configure o acesso neste celular."
+        pause
+        return 1
+    fi
+    info "Abrindo terminal de $AWS_USER@$AWS_HOST:$AWS_PORT. Digite exit para voltar."
+    # Sessão interativa, mantendo verificação obrigatória da identidade do host.
+    if ! ssh -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 \
+        -o ServerAliveInterval=10 -o ServerAliveCountMax=3 \
+        -p "$AWS_PORT" -i "$AWS_KEY" "$AWS_USER@$AWS_HOST"; then
+        warn "Não foi possível concluir a sessão. Teste o acesso na Central SSH."
+        pause
+        return 1
+    fi
+    return 0
+}
+
 aws_ssh() {
     local command_str="$1"
     ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 \
@@ -319,24 +349,20 @@ aws_diagnosticar() {
 }
 
 menu_aws_alsistemas() {
-    local alvo
     while true; do
-        aws_carregar_config
-        alvo="$AWS_USER@$AWS_HOST:$AWS_PORT"
-        menu_unificado "☁️ AL SISTEMAS NA AWS" "Servidor configurado: $alvo" \
-            "[0] Voltar  •  [1–4] Selecionar" \
-            "1|🔐|Configurar acesso SSH|IP, porta, usuário e caminho da chave" \
-            "2|🔎|Testar conexão|Consulta a EC2, sem alterar arquivos" \
-            "3|📦|Atualizar por ZIP|Selecionar pacote, enviar, backup e instalar" \
-            "4|🩺|Diagnóstico remoto|Serviço, versão HTTP e últimos logs"
-        ler_opcao
+        menu_compacto "AL Sistemas" "Painel hospedado na AWS" \
+            "1|Configurar acesso SSH" "2|Testar conexão" \
+            "3|Atualizar painel por ZIP" "4|Verificar funcionamento" \
+            "5|Abrir terminal do servidor" "0|Voltar"
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
-            1) aws_configurar ;;
-            2) aws_testar_conexao ;;
+            1) menu_ssh_easy ;;
+            2) aws_testar_conexao || true ;;
             3) aws_atualizar_alsistemas || true ;;
-            4) aws_diagnosticar ;;
+            4) aws_diagnosticar || true ;;
+            5) aws_abrir_terminal || true ;;
             0) return ;;
-            *) warn "Opção inválida."; pause ;;
+            *) warn "Escolha um número do menu."; pause ;;
         esac
     done
 }

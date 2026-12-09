@@ -1,3 +1,46 @@
+## v1.0.150 (2026-12-09)
+
+- Botão UAI na barra de teclas abre painel nativo Android com 11 atalhos tocáveis e descrição de cada ferramenta.
+- Cada ação abre uma sessão Termux própria com argumento fixo `--painel`, sem injetar comandos no terminal atual.
+- Se o Manager já estiver aberto, use SESS, termine a operação e saia pelo menu 0. O painel não encerra operações nem ignora o bloqueio.
+- Menus internos e confirmações continuam no terminal; conversão integral para interface gráfica e testes no aparelho permanecem pendentes.
+
+## v1.0.149 (2026-12-09)
+
+- Central "Preciso de ajuda" (atalho H) para acesso, atualização, projetos, pacotes e relatórios.
+- Diagnóstico SSH guiado, com mensagens distintas para autorização, rede, DNS, identidade do servidor, chave e permissões.
+- Correção confirmada de permissões de arquivos privados locais; bloqueia links e chaves fora de ~/.ssh. Reutilização de chave existente sem copiar segredos.
+- Recuperação orientada pela AWS quando o aparelho antigo não está disponível. Sem desativar validação de identidade, excluir chaves ou alterar o servidor automaticamente.
+
+## v1.0.148 (2026-12-09)
+
+- Renderizador compartilhado de menus internos em listas compactas, sem molduras nem truncamento de opções.
+- Preferência persistida para restaurar a aparência clássica; descrições e ícones continuam configuráveis.
+- Rótulos mais claros na central SSH, atualizações, configurações e diagnósticos.
+- Entrada tolera espaços nas opções; mantém números, atalhos e confirmações originais.
+
+## v1.0.147 (2026-12-09)
+
+- Central de servidores com estado local da chave, teste explícito e terminal SSH verificado.
+- Menus compactos de Iguatama Online e AL Sistemas, mantendo os números anteriores.
+- Projetos locais paginados (8 por página), importação, restauração e limpeza na mesma central; ações existentes preservadas.
+- Nenhuma conexão automática ao navegar; nenhuma alteração nas chaves ou nos scripts de implantação.
+
+## v1.0.146 (2026-12-09)
+
+- Novo início compacto com sete categorias, acesso direto aos servidores e atalhos S/C/?.
+- Submenus simples para projetos, servidores e ferramentas; menu clássico preservado.
+- Sem consulta de projetos e processos a cada retorno ao início.
+- Atualizador e chaves SSH preservados.
+
+## v1.0.145 (2026-12-09)
+
+- Central de atualizações por Releases; APK e Manager separados, SHA-256 e progresso real. Preserva pasta config na atualização.
+
+## v1.0.144 (2026-12-09)
+
+- Central SSH no menu principal (S) e nos atualizadores AWS. Assistente com dois códigos públicos, backup de authorized_keys, prevenção de duplicatas e teste de acesso. Não exporta chaves privadas.
+
 ## v1.0.143 (2026-12-03)
 
 - Integração ao Uai Termux Android: código unificado, Fish opcional e progresso real de pacotes. Atualizador aponta para o repositório unificado.

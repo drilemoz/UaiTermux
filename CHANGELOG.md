@@ -1,3 +1,49 @@
+## 0.1.0-alpha.15 — 2026-12-09
+
+- Botão UAI na barra de teclas abre painel nativo Android com 11 atalhos tocáveis e descrição de cada ferramenta.
+- Cada ação abre uma sessão Termux própria com argumento fixo `--painel`, sem injetar comandos no terminal atual.
+- Se o Manager já estiver aberto, use SESS, termine a operação e saia pelo menu 0. O painel não encerra operações nem ignora o bloqueio.
+- Menus internos e confirmações continuam no terminal; conversão integral para interface gráfica e testes no aparelho permanecem pendentes.
+
+## 0.1.0-alpha.14 — 2026-12-09
+
+- Central "Preciso de ajuda" (atalho H) para acesso, atualização, projetos, pacotes e relatórios.
+- Diagnóstico SSH guiado, com mensagens distintas para autorização, rede, DNS, identidade do servidor, chave e permissões.
+- Correção confirmada de permissões de arquivos privados locais; bloqueia links e chaves fora de ~/.ssh. Reutilização de chave existente sem copiar segredos.
+- Recuperação orientada pela AWS quando o aparelho antigo não está disponível. Sem desativar validação de identidade, excluir chaves ou alterar o servidor automaticamente.
+
+## 0.1.0-alpha.13 — 2026-12-09
+
+- Renderizador compartilhado de menus internos em listas compactas, sem molduras nem truncamento de opções.
+- Preferência persistida para restaurar a aparência clássica; descrições e ícones continuam configuráveis.
+- Rótulos mais claros na central SSH, atualizações, configurações e diagnósticos.
+- Entrada tolera espaços nas opções; mantém números, atalhos e confirmações originais.
+
+## 0.1.0-alpha.12 — 2026-12-09
+
+- Central de servidores com estado local da chave, teste explícito e terminal SSH verificado.
+- Menus compactos de Iguatama Online e AL Sistemas, mantendo os números anteriores.
+- Projetos locais paginados (8 por página), importação, restauração e limpeza na mesma central; ações existentes preservadas.
+- Nenhuma conexão automática ao navegar; nenhuma alteração nas chaves ou nos scripts de implantação.
+
+## 0.1.0-alpha.11 — 2026-12-09
+
+- Novo início compacto com sete categorias, acesso direto aos servidores e atalhos S/C/?.
+- Submenus simples para projetos, servidores e ferramentas; menu clássico preservado.
+- Sem consulta de projetos e processos a cada retorno ao início.
+- Atualizador e chaves SSH preservados.
+
+## 0.1.0-alpha.10 — 2026-12-09
+
+- Releases GitHub com APK universal de assinatura permanente, Manager ZIP e SHA-256. APK temporário permanece apenas nos Artifacts.
+- Central de atualizações: consulta, download e instalação guiada; mantém ZIP local e branch main em opções avançadas.
+- APK esperado 0.118.0+uai.10 (118010), Manager 1.0.145.
+
+## 0.1.0-alpha.9 — 2026-12-09
+
+- Central SSH compartilhada: gerar pedido no celular novo, autorizar no antigo e confirmar acesso com identidade do servidor verificada.
+- APK esperado: `0.118.0+uai.9`, versionCode `118009`; Manager 1.0.144.
+
 ## 0.1.0-alpha.8 — 2026-12-03
 
 - Corrige a interrupção da execução #1 por ausência de `KEYSTORE_BASE64`: modo de teste gera chave privada temporária quando nenhum Secret existe.

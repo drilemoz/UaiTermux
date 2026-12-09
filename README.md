@@ -1,15 +1,47 @@
-# Uai Termux | 0.1.0-alpha.8
+# Uai Termux | 0.1.0-alpha.15
 
-Projeto Android para gerar, pelo GitHub Actions, um APK privado do **Termux** com **TermuxManager 1.0.143** incorporado, nome de aplicativo **Uai Termux**, ícone azul de terminal + engrenagem e aparência padrão **PowerShell clássico**.
+## Painel gráfico Android (alpha.15)
+
+- Botão UAI na barra de teclas abre painel nativo Android com 11 atalhos tocáveis e descrição de cada ferramenta.
+- Cada ação abre uma sessão Termux própria com argumento fixo `--painel`, sem injetar comandos no terminal atual.
+- Se o Manager já estiver aberto, use SESS, termine a operação e saia pelo menu 0. O painel não encerra operações nem ignora o bloqueio.
+- Menus internos e confirmações continuam no terminal; conversão integral para interface gráfica e testes no aparelho permanecem pendentes.
+
+## Ajuda guiada e recuperação
+
+- Central "Preciso de ajuda" (atalho H) para acesso, atualização, projetos, pacotes e relatórios.
+- Diagnóstico SSH guiado, com mensagens distintas para autorização, rede, DNS, identidade do servidor, chave e permissões.
+- Correção confirmada de permissões de arquivos privados locais; bloqueia links e chaves fora de ~/.ssh. Reutilização de chave existente sem copiar segredos.
+- Recuperação orientada pela AWS quando o aparelho antigo não está disponível. Sem desativar validação de identidade, excluir chaves ou alterar o servidor automaticamente.
+
+Projeto Android para gerar, pelo GitHub Actions, um APK privado do **Termux** com **TermuxManager 1.0.150** incorporado, nome de aplicativo **Uai Termux**, ícone azul de terminal + engrenagem e aparência padrão **PowerShell clássico**.
+
+## Menus internos (alpha.13)
+
+Menus unificados usam listas compactas sem molduras, preservando rótulos completos, números, atalhos e preferências de ícones/descrições. Configurações > Aparência > 4 alterna entre menus compactos e molduras antigas; o menu clássico inicial continua disponível. Confirmações e telas de progresso não foram modificadas.
+
+## Atualizações (desde alpha.10)
+
+Menu 5: consulta Releases, instala o Manager ou baixa o APK para Downloads. O Android confirma a atualização; nunca desinstale o app para atualizar. A abertura automática depende da permissão de compartilhamento existente; caso contrário, abra o APK em Arquivos. ZIP e main ficam em Outras formas de atualizar. Verificação na abertura apenas avisa sobre publicações novas.
+
+O workflow publica uma Release marcada como latest após testes e compilação, somente com os quatro Secrets de assinatura permanente configurados. Para instalar sem perder dados, a assinatura precisa corresponder à instalação anterior. Sem eles, apenas Artifacts de teste. Configure KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD com a mesma chave já usada no aparelho. Cada build exige versão nova; não sobrescreve tags existentes. A distribuição automática pressupõe repositório público. O SHA-256 verifica integridade do download, não substitui a assinatura Android.
+
+## Central de servidores e projetos (alpha.12)
+
+Menu 1: os dois serviços compartilham a mesma chave SSH; o estado mostrado é apenas local. Teste a conexão ou abra o terminal explicitamente. Menu 2: projetos locais com oito por página, B importar, R restaurar, L limpar, P/N navegar. Atalhos antigos A/I mantidos na lista.
+
+## Novo menu principal (alpha.11)
+
+Sete opções compactas: servidores, projetos, execução, arquivos, atualizações, ferramentas e configurações. [?] Ajuda, [H] Preciso de ajuda, [S] SSH e [C] menu clássico. Sem contagem de processos a cada retorno. As operações avançadas continuam nos módulos existentes.
 
 ## Identidade e versão
 
 - **Nome visível no Android:** Uai Termux, inclusive traduções locais que declararem `application_name`.
 - **Package ID:** `com.termux` (mantido obrigatoriamente para compatibilidade com o bootstrap e caminhos Linux).
-- **Versão da integração:** `0.1.0-alpha.8` / `BUILD_NUMBER=8`.
-- **Manager incorporado:** código editável em `manager/`, originado da versão 1.0.142 fornecida, atualizado para 1.0.143; 157 arquivos validados no manifesto.
+- **Versão da integração:** `0.1.0-alpha.15` / `BUILD_NUMBER=15`.
+- **Manager incorporado:** código editável em `manager/`, originado da versão 1.0.142 fornecida, atualizado para 1.0.150; 160 arquivos validados no manifesto.
 - **Termux base:** `termux/termux-app` no commit `8629e632fcb95da272221be327db653fb24befe9`, com `versionName` upstream `0.118.0` e `versionCode` upstream `118`, verificados no código.
-- **APK versionName:** `0.118.0+uai.8`; **versionCode:** `118008` (calculado na integração). Atualização in-place exige também mesma assinatura e package ID.
+- **APK versionName:** `0.118.0+uai.15`; **versionCode:** `118015` (calculado na integração). Atualização in-place exige também mesma assinatura e package ID.
 
 O código Android upstream é obtido pelo workflow no commit fixo. O componente Manager está em `manager/`; a integração valida o manifesto e incorpora seus arquivos no APK. Não existe segundo aplicativo nem snapshot duplicado.
 
@@ -35,18 +67,18 @@ Repositório adotado para o atualizador: `drilemoz/UaiTermux`, branch `main`, co
 - O atalho é acrescentado em memória à barra atual, inclusive se `extra-keys` estiver personalizado, sem reescrever `~/.termux/termux.properties`. Caso a configuração já tenha um `DRAWER`, não cria botão duplicado. A primeira fileira terá uma tecla a mais e poderá ficar mais compacta em telas estreitas; requer teste visual no dispositivo.
 
 - A barra de teclas extras do Android acompanha a cor azul `#012456`, por substituição controlada de um único recurso `activity_termux.xml` de um commit fixo. O teclado virtual do Android (SwiftKey/Gboard) não é modificado.
-- O Manager 1.0.143 oferece Fish, sugestões e `chsh`. Em uma **nova configuração inicial**, pergunta uma única vez, com resposta padrão Sim, se o Fish deve se tornar padrão; em atualizações de instalações já concluídas, não muda o shell automaticamente.
+- O Manager 1.0.150 oferece Fish, sugestões e `chsh`. Em uma **nova configuração inicial**, pergunta uma única vez, com resposta padrão Sim, se o Fish deve se tornar padrão; em atualizações de instalações já concluídas, não muda o shell automaticamente.
 - Instalações `pkg`/`apt` exibem **painel TUI do terminal** com atividade/log em tempo real e indicador indeterminado, sem estimativa fictícia. Se houver escolha de mirror ou prompt de dpkg, o terminal interativo recebe controle. **Não é uma janela nativa Android**; isso exige integração separada entre Java e processos Bash e testes no aparelho.
 - Fish e progresso real já estão aplicados ao código canônico em `manager/`; o integrador verifica sua presença.
 
 
-## Recursos do Manager 1.0.143
+## Recursos do Manager 1.0.150
 
 - **Central de execução**: serviços MariaDB e phpMyAdmin locais e execução de projetos PHP/Node, com diagnóstico de portas e processos.
 - **[T] Iniciar tudo**: inicia apenas serviços previamente instalados e o projeto escolhido; em ambientes com vários projetos, pede a seleção e guarda preferência. Não instala dependências nem inicializa todos os projetos automaticamente.
 - **Importação de projetos**: navegador de arquivos e tratamento de conflitos; evita importar Downloads/Home inteiros por acidente, aplica exclusões previstas.
 - **phpMyAdmin**: instalação controlada mediante confirmação, vinculado ao endereço local, não altera bancos existentes sem autorização.
-- Os recursos são próprios da versão 1.0.143 do script e ainda exigem validação de runtime no Android.
+- Os recursos são próprios da versão 1.0.150 do script e ainda exigem validação de runtime no Android.
 
 ## Instalação do Manager embutido
 
@@ -54,7 +86,7 @@ Repositório adotado para o atualizador: `drilemoz/UaiTermux`, branch `main`, co
 - Prefixo já existente: executa a verificação em uma thread antes de liberar a sessão do terminal, resolvendo o caso em que o bootstrap não era repetido.
 - Reparo: apenas em pastas **gerenciadas por essa integração**, identificadas por `.termux-manager-bundle-installed`, os arquivos faltantes são restaurados, sem substituir os existentes. Instalações preexistentes ou modificadas sem marcador são preservadas.
 - Proteções: caminhos canônicos, rejeição de entradas ZIP desconhecidas/duplicadas, limite de tamanho e entradas, hash SHA-256 de **cada arquivo** confrontado com índice separado integrado ao APK, origem validada pelo MANIFEST.json e pacote contendo somente arquivos declarados.
-- Atualizações do APK **atualizam arquivos gerenciados não modificados do Manager**; a atualização de versões gerenciadas anteriores para 1.0.143 é feita somente para arquivos gerenciados com hash conhecido, preservando customizações e instalações externas. Instalações não gerenciadas devem utilizar a atualização própria do Manager após backup.
+- Atualizações do APK **atualizam arquivos gerenciados não modificados do Manager**; a atualização de versões gerenciadas anteriores para 1.0.150 é feita somente para arquivos gerenciados com hash conhecido, preservando customizações e instalações externas. Instalações não gerenciadas devem utilizar a atualização própria do Manager após backup.
 - Um erro no componente opcional do Manager não apaga o `$PREFIX` do Termux.
 
 Desativar autoinicialização do menu (`manager` e `mm` continuam disponíveis):
@@ -110,3 +142,12 @@ Esses testes verificam integração transacional, hashes, preservação de dados
 - TermuxManager: https://github.com/drilemoz/UaiTermux
 
 O ícone desta integração é arte original. Para redistribuição do APK, observe as obrigações de licença do Termux e de outras dependências.
+
+## Central SSH — troca de celular
+
+1. Nos dois aparelhos, abra `manager` e escolha **S — Central SSH**.
+2. No novo, escolha **1 — Configurar este celular**. Confirme a geração local de chave (sem senha para compatibilidade com atualizações não interativas), ou reaproveite a existente. Copie o código `UAI-PEDIDO1`.
+3. No antigo (já autorizado e com identidade SSH do servidor conhecida), escolha **3 — Autorizar outro celular**, cole o pedido, informe um nome e confirme. Envie o código `UAI-OK1` de volta por uma conversa confiável.
+4. No novo, escolha **2 — Recebi a autorização**, cole o retorno e confirme a origem. O assistente testa a chave e a identidade do servidor antes de salvar a conexão compartilhada.
+
+Não copie chaves privadas; o retorno contém somente dados públicos. Se o aparelho antigo não estiver acessível, use um acesso autorizado de recuperação da AWS ou uma chave privada previamente protegida. A opção 5 mantém a configuração manual. O fluxo automático usa ED25519, OpenSSH e servidor Linux com `authorized_keys`, `flock` e chave de host ED25519 padrão. Chaves existentes com senha exigem agente SSH para os atualizadores. Identidades divergentes em known_hosts não são substituídas. A cópia automática depende de Termux:API; sem ela, copie a linha exibida. Não há QR Code, revogação de chaves ou backup de chave privada nesta versão.

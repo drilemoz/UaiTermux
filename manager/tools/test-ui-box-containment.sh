@@ -7,6 +7,7 @@ source "$ROOT_DIR/modules/config.sh"
 source "$ROOT_DIR/modules/ui.sh"
 
 C_RESET=''; C_CYAN=''; C_BOLD=''; C_WHITE=''; C_DIM=''; C_RED=''; C_GREEN=''; C_YELLOW=''
+MENU_COMPACTO=false
 ICONES_ATIVADOS=true
 DESCRICOES_ATIVADAS=true
 
@@ -35,6 +36,7 @@ out="$(menu_unificado \
     '2|▶️|Continuar para o Manager|Aplicar depois' \
     '0|🚪|Sair sem reiniciar|Voltar ao terminal atual')"
 
+[[ "$out" == *╭* && "$out" == *╰* ]]
 while IFS= read -r line; do
     [ -n "$line" ] || continue
     case "$line" in

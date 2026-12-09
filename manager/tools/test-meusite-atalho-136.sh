@@ -15,6 +15,8 @@ warn(){ :; }
 pause(){ :; }
 sleep(){ :; }
 menu_unificado(){ printf '%s\n' "$*" > "$TMP/menu.txt"; }
+menu_compacto(){ printf "%s\n" "$*" > "$TMP/menu.txt"; }
+menu_ssh_easy(){ printf "CONFIG\n" >> "$LOG"; }
 ler_opcao(){ IFS= read -r RESPOSTA_MENU || RESPOSTA_MENU=0; }
 aws_carregar_config(){ AWS_HOST=18.217.192.20; AWS_USER=ubuntu; AWS_PORT=2222; AWS_KEY="$TMP/iguatamaonline.pem"; }
 aws_validar_config(){ return 0; }

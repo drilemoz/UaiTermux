@@ -122,6 +122,12 @@ adquirir_bloqueio() {
         return 0
     fi
 
+    # O painel não pode encerrar outra operação, mesmo em uma corrida de sessões.
+    if [ "${MANAGER_PAINEL_NATIVO:-false}" = true ]; then
+        printf '%s\n' 'Manager em uso. Termine a operação anterior e saia pelo menu 0.' >&2
+        return 1
+    fi
+
     local antigo="" cmd_antigo="" inicio_antigo="" inicio_atual=""
     [ -f "$INSTANCE_LOCK/pid" ] && antigo=$(cat "$INSTANCE_LOCK/pid" 2>/dev/null)
     [ -f "$INSTANCE_LOCK/start_ticks" ] && inicio_antigo=$(cat "$INSTANCE_LOCK/start_ticks" 2>/dev/null)

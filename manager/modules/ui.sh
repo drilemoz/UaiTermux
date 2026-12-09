@@ -453,6 +453,44 @@ menu_opcao() {
 }
 
 menu_unificado() {
+    # Preferência independente: o modo clássico mantém as caixas antigas.
+    if [ "${MENU_COMPACTO:-true}" = true ]; then
+        menu_lista_simples "$@"
+    else
+        menu_unificado_classico "$@"
+    fi
+}
+
+# Os rótulos completos e os atalhos são mantidos. O terminal quebra linhas
+# longas naturalmente; não escondemos caminhos, estados ou opções de risco.
+menu_lista_simples() {
+    local titulo="$1" subtitulo="$2" rodape="$3"; shift 3
+    local item numero icone nome descricao tela
+    ui_buffer_flush
+    tela_limpar
+    tela="$(
+        printf '%s%s%s\n' "$C_BOLD" "$titulo" "$C_RESET"
+        if [ -n "$subtitulo" ]; then
+            printf '%s%s%s\n' "$C_DIM" "$subtitulo" "$C_RESET"
+        fi
+        printf '\n'
+        for item in "$@"; do
+            IFS='|' read -r numero icone nome descricao <<< "$item"
+            # O formato compacto não exige emojis nem perde o número da ação.
+            if [ "${ICONES_ATIVADOS:-true}" != true ]; then icone=''; fi
+            printf '%s[%s]%s %s%s\n' "$C_CYAN" "$numero" "$C_RESET" "${icone:+$icone }" "$nome"
+            if [ "${DESCRICOES_ATIVADAS:-true}" = true ] && [ -n "$descricao" ]; then
+                printf '    %s%s%s\n' "$C_DIM" "$descricao" "$C_RESET"
+            fi
+        done
+        if [ -n "$rodape" ]; then
+            printf '\n%s%s%s\n' "$C_DIM" "$rodape" "$C_RESET"
+        fi
+    )"
+    printf '%s\n\n' "$tela"
+}
+
+menu_unificado_classico() {
     # menu_unificado "Título" "Subtítulo" "rodapé" "1|📦|Título|Descrição" ...
     # Monta toda a interface em memória e só então imprime. Isso evita o
     # efeito visual de opções "caindo" linha por linha em terminais móveis.
@@ -485,11 +523,32 @@ menu_unificado() {
 ' "$tela"
 }
 
+# Renderizador de menus compactos. Sem bordas, emojis obrigatórios ou textos
+# truncados: terminais estreitos podem quebrar linhas naturalmente.
+menu_compacto() {
+    local titulo="$1" subtitulo="$2"; shift 2
+    local item numero nome
+    ui_buffer_flush
+    tela_limpar
+    printf '%s%s%s\n' "$C_BOLD" "$titulo" "$C_RESET"
+    [ -z "$subtitulo" ] || printf '%s%s%s\n' "$C_DIM" "$subtitulo" "$C_RESET"
+    printf '\n'
+    for item in "$@"; do
+        IFS='|' read -r numero nome <<< "$item"
+        printf '%s[%s]%s %s\n' "$C_CYAN" "$numero" "$C_RESET" "$nome"
+    done
+    printf '\n'
+}
+
 ler_opcao() {
-    local prompt="${1:-Escolha uma opção: }"
+    local prompt="${1:-Digite o número ou atalho e pressione Enter: }"
     ui_preparar_prompt
     printf '%s' "$prompt"
-    IFS= read -r RESPOSTA_MENU
+    RESPOSTA_MENU=""
+    IFS= read -r RESPOSTA_MENU || { RESPOSTA_MENU=""; return 1; }
+    # Somente opções de menu: ignora espaços acidentais nas extremidades.
+    RESPOSTA_MENU="${RESPOSTA_MENU#"${RESPOSTA_MENU%%[![:space:]]*}"}"
+    RESPOSTA_MENU="${RESPOSTA_MENU%"${RESPOSTA_MENU##*[![:space:]]}"}"
     printf '\r\033[2K'
 }
 

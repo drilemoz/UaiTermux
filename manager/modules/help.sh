@@ -60,15 +60,15 @@ ajuda_primeira_instalacao() {
 ajuda_atualizacoes() {
     cabecalho_tela "🔄 Como atualizar" "Pacote completo ou módulo individual"
     caixa_simples "Atualização pelo GitHub — recomendada" \
-        "1. Abra Manager > Atualizar Manager." \
-        "2. Escolha Verificar no GitHub." \
-        "3. O Manager compara a versão instalada com a branch main." \
+        "1. Abra Manager > 5 Atualizações." \
+        "2. Escolha Verificar novas versões." \
+        "3. O Manager compara a versão instalada com a Release publicada." \
         "4. Se houver versão nova, mostra o changelog, valida, cria backup e atualiza." \
-        "Não é necessário criar GitHub Releases. A branch main é o canal estável."
+        "Para atualizar pela main, use Outras formas de atualizar."
     echo
     caixa_simples "Atualização por ZIP — alternativa" \
         "1. Coloque TermuxManager-vX.Y.Z.zip em Downloads." \
-        "2. Abra Atualizar Manager > Atualizar por ZIP." \
+        "2. Abra Atualizações > Outras formas > Atualizar por ZIP." \
         "3. Selecione o pacote desejado." \
         "O mesmo fluxo de validação e backup é aplicado."
     echo
@@ -137,7 +137,14 @@ ajuda_estrutura() {
 
 ajuda_menus() {
     cabecalho_tela "📋 Funções do menu" "Acesso direto às funções principais"
-    caixa_simples "Menu principal"         "Gerenciar projetos: abrir, testar e organizar; [I] IguatamaOnline na AWS."         "Em execução: processos ativos, portas, logs e parada."         "Importar projeto: pasta, arquivos ou ZIP de Downloads."         "Linux no celular: terminal, pacotes, idioma, rede, logs, PRoot e X11."         "Ambiente e ferramentas: pacotes, Termux e diagnóstico."         "Atualizar Manager: GitHub main, ZIP local ou módulo."         "Configurações: aparência, caminhos, execução e manutenção."         "Ajuda e Sobre: manual, versão, changelog e desenvolvedor." \
+    caixa_simples "Menu principal" \
+        "1 Meus servidores: Iguatama Online, AL Sistemas e SSH." \
+        "2 Meus projetos: abrir, importar e restaurar." \
+        "3 Executar aplicativos: processos e serviços." \
+        "4 Meus arquivos: explorar arquivos." \
+        "5 Atualizações: APK e Manager." \
+        "6 Ferramentas: Termux, Linux e diagnóstico." \
+        "7 Configurações; ? Ajuda; S SSH; C Menu clássico." \
         "Explorer: navegar pelas pastas e gerenciar arquivos sem comandos."
     pause
 }
@@ -173,7 +180,7 @@ ajuda_execucao() {
         "Logs são usados apenas como fallback estrito com :porta explícita."
     echo
     caixa_simples "Central de execução" \
-        "Menu 2: mostra PID, porta, logs e parada dos projetos em execução." \
+        "Menu 3: mostra PID, porta, logs e parada dos projetos em execução." \
         "P: projeto PHP; N: projeto Node; D: verificar/iniciar MariaDB." \
         "M: iniciar/parar phpMyAdmin; W: abrir no navegador; R: atualizar." \
         "A: parar só os projetos gerenciados após confirmação (sem parar banco)."

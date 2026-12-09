@@ -1,10 +1,32 @@
 # Uai Termux — componente Manager
 
+## Ajuda guiada e recuperação
+
+- Central "Preciso de ajuda" (atalho H) para acesso, atualização, projetos, pacotes e relatórios.
+- Diagnóstico SSH guiado, com mensagens distintas para autorização, rede, DNS, identidade do servidor, chave e permissões.
+- Correção confirmada de permissões de arquivos privados locais; bloqueia links e chaves fora de ~/.ssh. Reutilização de chave existente sem copiar segredos.
+- Recuperação orientada pela AWS quando o aparelho antigo não está disponível. Sem desativar validação de identidade, excluir chaves ou alterar o servidor automaticamente.
+
 Gerenciador modular de projetos para **Termux no Android**, desenvolvido por **Adriedson Aparecido Lemos**.
 
 O Uai Termux organiza, importa, prepara, executa e mantém projetos locais por meio de uma interface de terminal com menus estáveis, progresso em tempo real, logs, backups, atalhos globais e controle de processos.
 
-**Versão atual:** 1.0.143  
+**Versão atual:** 1.0.150  
+
+No Uai Termux alpha.15, toque em UAI para abrir o painel gráfico. A rota `--painel` é reservada para atalhos fixos, e não encerra outra sessão do Manager. O menu de texto permanece disponível.
+
+
+### Menus internos (1.0.148)
+
+Listas compactas por padrão, sem cortar textos. Em Configurações > Aparência > 4, desative menus compactos para restaurar as molduras. Ícones e descrições mantêm suas preferências. A entrada aceita espaços acidentais.
+
+### Servidores e projetos (1.0.147)
+
+Menu 1: sites, acesso SSH, teste e terminal. Menu 2: projetos locais, lista paginada, importação, restauração, execução e limpeza. A chave local não comprova autenticação; teste manualmente.
+
+### Central de atualizações (desde 1.0.145)
+
+Menu 5: [1] verificar Releases; [2] aplicativo APK; [3] Manager; [4] outras formas (ZIP local, main, histórico). Não desinstale o Termux em caso de assinatura incompatível. O download usa SHA-256 e progresso real. Configurações existentes são preservadas pela atualização 1.0.145 em diante. Antes de migrar de versões antigas, faça backup das configurações locais.
 
 ### Atualização do site (1.0.142)
 
@@ -19,10 +41,10 @@ Em Configurar acesso SSH, aceite a chave sugerida ou digite L para escolher uma 
 ### Verificação automática opcional na abertura (1.0.129)
 
 - Ao executar `mm` ou `manager`, consulta a versão no GitHub se o assistente inicial **já estava concluído** e a última consulta bem-sucedida ocorreu há 24 horas ou mais. Não consulta durante o primeiro assistente, nem ao executar em pipes/sem terminal interativo.
-- Se houver versão superior na `main`, mostra as notas, pede confirmação para baixar e instalar e reutiliza o instalador transacional com backup e recuperação.
+- Se houver versão superior publicada em Releases, avisa para abrir a Central de atualizações. Nenhum download ou instalação é iniciado sem confirmação.
 - Se não houver internet ou o GitHub falhar, abre o menu normalmente. Limite para nova tentativa após erro: 6 horas. O check de abertura tem timeout curto, sem consultas a cada menu.
-- Para desligar: **Configurações → Comportamento → Buscar atualizações ao abrir**. Para verificar imediatamente: **Atualizar Manager → Verificar no GitHub**. O ajuste é persistido no Painel.
-- A atualização automática depende da publicação de um `MANIFEST.json` compatível em `manager/` na branch `main` do repositório configurado; não consulta arquivos salvos só no Drive. Não atualiza pacotes APT nem serviços do usuário.
+- Para desligar: **Configurações → Comportamento → Buscar atualizações ao abrir**. Para verificar imediatamente: **Atualizações → Verificar novas versões**. O ajuste é persistido no Painel.
+- A consulta automática depende da publicação de `uai-update.tsv` na Release latest; a branch main permanece disponível em Outras formas de atualizar; não consulta arquivos salvos só no Drive. Não atualiza pacotes APT nem serviços do usuário.
 
 ### phpMyAdmin integrado ao MariaDB (1.0.127)
 
@@ -352,24 +374,11 @@ Use **Code → Download ZIP** para baixar a cópia atual da branch `main`. Depoi
 
 ## Menu principal
 
-O menu principal usa um modelo híbrido: as funções mais usadas ficam visíveis diretamente e apenas as opções realmente secundárias permanecem agrupadas. Isso evita a sensação de ficar procurando funções em vários submenus.
-
-As opções principais são:
-
-- **Gerenciar projetos:** abrir, testar e organizar os projetos detectados.
-- **Em execução:** visualizar processos, serviços e portas ativos.
-- **Importar projeto:** importar pasta, arquivo ou ZIP.
-- **Linux no celular:** acesso direto a distribuições, PRoot e Termux:X11.
-- **Ambiente e ferramentas:** instalação de ferramentas, manutenção do Termux e diagnóstico rápido.
-- **Atualizar Manager:** atualização pela branch `main`, ZIP local ou módulo individual.
-- **Configurações:** preferências e manutenção.
-- **Ajuda e Sobre:** manual, versão e informações do desenvolvedor.
-
-O cabeçalho também mostra um resumo curto da origem do Termux, quantidade de projetos e componentes ativos.
+O menu compacto oferece sete opções: 1 Meus servidores, 2 Meus projetos, 3 Executar aplicativos, 4 Meus arquivos, 5 Atualizações, 6 Ferramentas, 7 Configurações. Use ? para ajuda, S para SSH, C para o menu clássico e 0 para sair. Os submenus de entrada usam 0 para voltar. Os menus avançados existentes continuam disponíveis. Não há varredura de projetos ou processos a cada retorno ao novo início.
 
 ### Atualização direta pela branch `main`
 
-Em **Manager → Atualizar Manager → Verificar no GitHub**, o Manager consulta diretamente a branch `main` do repositório oficial. Não é necessário criar Releases ou tags manualmente para esse fluxo.
+Em **Manager → 5 Atualizações → Outras formas → Verificar no GitHub**, o Manager consulta diretamente a branch `main` do repositório oficial. Não é necessário criar Releases ou tags manualmente para esse fluxo.
 
 Quando existe uma versão mais nova, o Manager:
 
@@ -610,10 +619,10 @@ Em **Meus projetos → [A] AL Sistemas na AWS**, o assistente oferece **Configur
 O padrão oficial é:
 
 ```text
-Versão: 1.0.143
-Tag: v1.0.143
-Release: Manager 1.0.143
-Pacote único: TermuxManager-v1.0.143.zip
+Versão: 1.0.147
+Tag: v1.0.147
+Release: Manager 1.0.147
+Pacote único: TermuxManager-v1.0.147.zip
 Integridade: MANIFEST.json dentro do próprio pacote
 ```
 
@@ -823,10 +832,19 @@ No teste de projetos Node, o Manager valida `node_modules` antes de reutilizar o
 
 ### Início conjunto dos serviços (1.0.133)
 
-No menu **2. Central de execução**, pressione **T (Iniciar tudo)** para iniciar em sequência o MariaDB (quando instalado), o phpMyAdmin (quando já instalado) e um projeto PHP/Node selecionado. Se só houver um projeto executável, ele é selecionado automaticamente. Havendo vários, o menu pede a escolha uma vez e a registra em `~/.termux-manager/central-iniciar-tudo-projeto`, com permissão 600. Use **C (Configurar início conjunto)** para escolher outro projeto ou ativar o modo **Somente serviços**. O perfil é mantido entre reinícios e atualizações do Manager.
+No menu **3. Executar aplicativos**, pressione **T (Iniciar tudo)** para iniciar em sequência o MariaDB (quando instalado), o phpMyAdmin (quando já instalado) e um projeto PHP/Node selecionado. Se só houver um projeto executável, ele é selecionado automaticamente. Havendo vários, o menu pede a escolha uma vez e a registra em `~/.termux-manager/central-iniciar-tudo-projeto`, com permissão 600. Use **C (Configurar início conjunto)** para escolher outro projeto ou ativar o modo **Somente serviços**. O perfil é mantido entre reinícios e atualizações do Manager.
 
 A rotina é idempotente: não reinicia o MariaDB ativo, não duplica projetos gerenciados e não abre uma segunda instância do phpMyAdmin. Serviços não instalados são ignorados com aviso. Conflitos de portas, extensões ausentes e processos sem saúde confirmada são comunicados no resumo. Não executa `pkg install`, `npm install`, `composer` nem altera bases de dados; instalação/configuração de dependências permanece no menu próprio. PHP e Node são linguagens, e somente o projeto escolhido é servido, evitando disputar portas entre sites diversos. O servidor PHP mantém a raiz `public/` quando detectada. Não abre o navegador automaticamente pelo botão T; use os atalhos de acesso habituais.
 
 ### Central de execução (v1.0.131)
 
-No menu principal, escolha **2. Central de execução** para ver projetos monitorados e o estado independente das ferramentas locais. Atalhos: `P` seleciona projetos PHP; `N` seleciona projetos Node; `D` verifica/inicia MariaDB; `M` inicia ou encerra o webserver phpMyAdmin; `W` abre o phpMyAdmin local; `R` atualiza a tela. Se houver processos gerenciados, escolha seu número para ver logs e parar individualmente. `A` encerra somente os processos gerenciados de projetos, após confirmação, não os bancos. PHP e Node são executáveis, não servidores sempre ativos.
+No menu principal, escolha **3. Executar aplicativos** para ver projetos monitorados e o estado independente das ferramentas locais. Atalhos: `P` seleciona projetos PHP; `N` seleciona projetos Node; `D` verifica/inicia MariaDB; `M` inicia ou encerra o webserver phpMyAdmin; `W` abre o phpMyAdmin local; `R` atualiza a tela. Se houver processos gerenciados, escolha seu número para ver logs e parar individualmente. `A` encerra somente os processos gerenciados de projetos, após confirmação, não os bancos. PHP e Node são executáveis, não servidores sempre ativos.
+
+## Central SSH — troca de celular
+
+1. Nos dois aparelhos, abra `manager` e escolha **S — Central SSH**.
+2. No novo, escolha **1 — Configurar este celular**. Confirme a geração local de chave (sem senha para compatibilidade com atualizações não interativas), ou reaproveite a existente. Copie o código `UAI-PEDIDO1`.
+3. No antigo (já autorizado e com identidade SSH do servidor conhecida), escolha **3 — Autorizar outro celular**, cole o pedido, informe um nome e confirme. Envie o código `UAI-OK1` de volta por uma conversa confiável.
+4. No novo, escolha **2 — Recebi a autorização**, cole o retorno e confirme a origem. O assistente testa a chave e a identidade do servidor antes de salvar a conexão compartilhada.
+
+Não copie chaves privadas; o retorno contém somente dados públicos. Se o aparelho antigo não estiver acessível, use um acesso autorizado de recuperação da AWS ou uma chave privada previamente protegida. A opção 5 mantém a configuração manual. O fluxo automático usa ED25519, OpenSSH e servidor Linux com `authorized_keys`, `flock` e chave de host ED25519 padrão. Chaves existentes com senha exigem agente SSH para os atualizadores. Identidades divergentes em known_hosts não são substituídas. A cópia automática depende de Termux:API; sem ela, copie a linha exibida. Não há QR Code, revogação de chaves ou backup de chave privada nesta versão.

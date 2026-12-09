@@ -18,12 +18,16 @@ updater_sincronizar_auxiliares() {
             cp -f "$pacote/$auxiliar" "$BASE_DIR/$auxiliar" || return 1
         fi
     done
-    for auxiliar in tools resources config; do
+    for auxiliar in tools resources; do
         if [ -d "$pacote/$auxiliar" ]; then
             rm -rf -- "$BASE_DIR/$auxiliar" || return 1
             cp -a "$pacote/$auxiliar" "$BASE_DIR/$auxiliar" || return 1
         fi
     done
+    # Configuração pertence ao usuário: nunca substituir a pasta inteira.
+    if [ -d "$pacote/config" ] && [ ! -e "$BASE_DIR/config" ]; then
+        cp -a "$pacote/config" "$BASE_DIR/config" || return 1
+    fi
     [ ! -f "$BASE_DIR/install.sh" ] || chmod 700 "$BASE_DIR/install.sh" 2>/dev/null || true
     return 0
 }

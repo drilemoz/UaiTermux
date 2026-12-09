@@ -1,5 +1,5 @@
 # Módulo: diagnostics_ui.sh
-# Menus e apresentação da Central de Diagnóstico.
+# Menus e apresentação da Problemas e relatórios.
 
 selecionar_erro_arquivo() {
     local categoria="$1" arquivo="$2" nome_exibido="$3" nome_saida="$4"
@@ -194,9 +194,9 @@ limpar_registros_diagnosticos() {
 menu_central_diagnosticos() {
     inicializar_diagnosticos
     while true; do
-        menu_unificado "🩺 Central de Diagnóstico" "Erros separados por origem e exportação para Downloads" "[0] Voltar  •  [1–9] Selecionar" \
-            "1|🧠|Erros do Manager|Falhas internas, comandos e mensagens registradas" \
-            "2|🚀|Erros dos projetos|Frontend, backend e demais processos" \
+        menu_unificado "🩺 Problemas e relatórios" "Veja o que falhou e salve relatórios" "[0] Voltar  •  [1–9] Selecionar" \
+            "1|🧠|Erros do Manager|Problemas nas ferramentas do terminal" \
+            "2|🚀|Erros dos projetos|Problemas ao abrir ou executar projetos" \
             "3|📱|Erros do Termux|pkg, dpkg, ambiente e armazenamento" \
             "4|📤|Exportar todos os relatórios|Arquivos separados em manager, projetos e termux" \
             "5|📦|Pacote completo de suporte|Todos os relatórios compactados em um arquivo" \
@@ -204,7 +204,7 @@ menu_central_diagnosticos() {
             "7|🧹|Limpar diagnósticos|Preserva projetos, pacotes e configurações" \
             "8|📱|Diagnóstico do Android|CPU, RAM, térmica, bateria e processos via Shizuku" \
             "9|💾|Teste de armazenamento|Velocidade de escrita e cópia em relatório separado"
-        ler_opcao
+        ler_opcao || return 0
         case "$RESPOSTA_MENU" in
             1) menu_erros_manager ;;
             2) menu_logs_projetos ;;

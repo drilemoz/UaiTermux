@@ -18,15 +18,23 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: uai-termux-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    outputs:
+      release_ready: ${{ steps.release.outputs.ready }}
+      release_artifact: ${{ steps.release.outputs.artifact }}
     steps:
       - name: Obter projeto de integração
         uses: actions/checkout@v4
         with:
           path: custom
+          persist-credentials: false
 
       - name: Obter Termux oficial
         uses: actions/checkout@v4
@@ -35,6 +43,7 @@ jobs:
           # Pinned verified source. Update deliberately to a reviewed commit.
           ref: 8629e632fcb95da272221be327db653fb24befe9
           path: upstream
+          persist-credentials: false
 
       - name: Verificar componente Manager integrado
         shell: bash
@@ -135,3 +144,63 @@ jobs:
           name: Uai-Termux-DIAGNOSTICO-build-${{ github.run_number }}
           path: build-metadata/origins.txt
           if-no-files-found: warn
+
+      - name: Preparar pacote de Release
+        id: release
+        if: success() && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! grep -qx 'Signing mode: private' build-metadata/signing.txt; then
+            echo '::notice::APK de teste mantido nos Artifacts; Releases requer assinatura permanente.'
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mapfile -t apks < <(find upstream/app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk')
+          test "${#apks[@]}" -eq 1
+          python3 custom/tools/package_release.py --manager custom/manager \
+            --apk "${apks[0]}" --build "$(cat custom/BUILD_NUMBER)" --out release-assets
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+          echo "artifact=Uai-Termux-release-assets-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
+      - name: Transferir arquivos de Release
+        if: success() && steps.release.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.release.outputs.artifact }}
+          path: release-assets/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.release_ready == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Baixar pacote validado
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.release_artifact }}
+          path: release-assets
+      - name: Publicar Release do Uai Termux
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          IFS=$'\t' read -r format tag build manager ziphash apkhash < release-assets/uai-update.tsv
+          [[ "$format" == 1 && "$build" =~ ^[0-9]{1,3}$ && "$tag" == "v0.1.0-alpha.$build" && "$manager" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          cd release-assets
+          printf '%s  %s\n' "$ziphash" "TermuxManager-v$manager.zip" "$apkhash" "Uai-Termux-alpha.$build.apk" | sha256sum -c -
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo '::error::Esta versão já existe. Aumente BUILD_NUMBER antes de publicar; não substituímos releases.'
+            exit 1
+          fi
+          # Rascunho impede que o atualizador veja uma publicação incompleta.
+          gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Uai Termux alpha.$build" \
+            --notes "APK com assinatura permanente e Manager $manager. Atualize sem desinstalar, se a assinatura instalada for a mesma." \
+            "Uai-Termux-alpha.$build.apk" "TermuxManager-v$manager.zip" uai-update.tsv
+          gh release edit "$tag" --draft=false --latest
