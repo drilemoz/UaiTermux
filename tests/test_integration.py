@@ -145,7 +145,7 @@ class TermuxTerminalExtraKeys {
             self.assertEqual(provider.attrib[ns+'grantUriPermissions'], 'true')
             self.assertEqual(parsed.find('uses-permission').attrib[ns+'name'], 'android.permission.REQUEST_INSTALL_PACKAGES')
             self.assertIn('UaiManagerPanel.show(mActivity, mTermuxTerminalSessionActivityClient)', (app / integrate.EXTRA_KEYS).read_text())
-            self.assertIn('versionCode 118027', (app / "app/build.gradle").read_text())
+            self.assertIn('versionCode 118028', (app / "app/build.gradle").read_text())
             activity = (app / integrate.APP_JAVA / 'TermuxActivity.java').read_text()
             self.assertIn('UaiManagerPanel.startHome(', activity)
             self.assertIn('menu.add("Início UAI")', activity)
@@ -157,7 +157,7 @@ class TermuxTerminalExtraKeys {
             with zipfile.ZipFile(app / integrate.ASSET) as bundled:
                 self.assertEqual(set(index), set(bundled.namelist()))
                 release = json.loads(bundled.read('MANIFEST.json'))
-                self.assertEqual(release['version'], '1.0.162')
+                self.assertEqual(release['version'], '1.0.163')
                 self.assertEqual(len(release['files']), 162)
                 self.assertIn('modules/runtime_processes.sh', bundled.namelist())
                 self.assertIn('modules/import_wizard.sh', bundled.namelist())

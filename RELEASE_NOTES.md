@@ -1,3 +1,12 @@
+# Uai Termux | 0.1.0-alpha.28
+
+## Alpha.28 — Correção do GitHub Actions (HTTP 429)
+
+- Uai Termux 0.1.0-alpha.28, Manager 1.0.163, BUILD_NUMBER=28, versionCode 118028, SDK 36.
+- Run #5: os 92 testes e instalador Java passaram; Gradle falhou na resolução de classpath (Maven Central HTTP 429), antes da compilação do código Android.
+- Cache Gradle via setup-java, até três tentativas para falhas transitórias, pausas de 60/120 segundos e limite de dois workers; falhas não transitórias continuam fatais. Repositórios, versões de dependências, assinatura e publicação protegida preservados.
+- Não resolve indisponibilidade persistente; nova execução GitHub Actions e teste no aparelho necessários.
+
 # Uai Termux 0.1.0-alpha.27
 
 ## Alpha.27 — Otimização e estabilidade

@@ -1,3 +1,13 @@
+# Validação alpha.28 — 2026-12-09
+
+- Base alpha.27: 233 arquivos; Manager 1.0.162: 163 arquivos. CRC, SHA-256 e identidade dos Managers conferidos; 92 testes aprovados antes das alterações.
+- Log GitHub Actions #5: 92 testes e instalador Java aprovados; falha na resolução de classpath do Gradle, 101 ocorrências de HTTP 429 em mensagens (46 URLs Maven Central distintas). Não chegou à compilação Java Android; nenhuma falha de assinatura demonstrada.
+- Alpha.28: 97 testes unittest aprovados, incluindo 5 testes de retry/cache. Comando Gradle simulado: sucesso imediato, recuperação após 429, falha persistente após três tentativas, falha de compilação sem retry, integração com workflow. Esperas simuladas; não foi feito download real.
+- 156 scripts Bash passaram em bash -n. 162 hashes do Manager verificados. Instalador Java com stubs e ZIP real 1.0.162 para 1.0.163: preservação da chave fictícia, configuração, projeto, tema e módulo editado aprovada.
+- Cache Gradle e retries conservam repositórios oficiais, SDK, dependências e assinatura. Não há garantia contra limitação persistente do Maven Central; executar novo build no GitHub. Nenhuma mudança Android funcional, nenhum APK local e nenhuma alteração remota. Secrets não incluídos.
+
+---
+
 # Validação da entrega alpha.27 — 2026-12-09
 
 ## Base

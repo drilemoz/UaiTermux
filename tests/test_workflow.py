@@ -29,18 +29,18 @@ class WorkflowRegressionTests(unittest.TestCase):
         self.assertIn("sdkmanager --install 'ndk;29.0.14206865' 'platforms;android-36' 'build-tools;36.0.0'", self.workflow)
 
     def test_version_sync(self):
-        self.assertEqual((ROOT/'BUILD_NUMBER').read_text().strip(),'27')
-        self.assertIn('0.1.0-alpha.27', (ROOT/'README.md').read_text())
-        self.assertIn('0.1.0-alpha.27', (ROOT/'CHANGELOG.md').read_text())
+        self.assertEqual((ROOT/'BUILD_NUMBER').read_text().strip(),'28')
+        self.assertIn('0.1.0-alpha.28', (ROOT/'README.md').read_text())
+        self.assertIn('0.1.0-alpha.28', (ROOT/'CHANGELOG.md').read_text())
 
     def test_status_and_workflow_metadata_sync(self):
         import json
         status = json.loads((ROOT / 'STATUS.json').read_text())
-        self.assertEqual(status['integration_build_number'], 27)
-        self.assertEqual(status['version'], '0.1.0-alpha.27')
-        self.assertEqual(status['confirmed_manager_manifest_version'], '1.0.162')
-        self.assertEqual(status['build_apk_version_code_expected'], 118027)
-        self.assertEqual(status['build_apk_version_name_expected'], '0.118.0+uai.27')
+        self.assertEqual(status['integration_build_number'], 28)
+        self.assertEqual(status['version'], '0.1.0-alpha.28')
+        self.assertEqual(status['confirmed_manager_manifest_version'], '1.0.163')
+        self.assertEqual(status['build_apk_version_code_expected'], 118028)
+        self.assertEqual(status['build_apk_version_name_expected'], '0.118.0+uai.28')
         self.assertIn('custom/manager', self.workflow)
 
     def test_signing_is_private_and_sources_are_pinned(self):

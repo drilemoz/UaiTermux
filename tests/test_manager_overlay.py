@@ -18,7 +18,7 @@ class ManagerOverlayTests(unittest.TestCase):
             t=Path(tmp)
             shutil.copytree(ROOT/'manager', t/'manager')
             packaged, v=integrate.prepare_manager(t/'manager',t/'work')
-            self.assertEqual(v,'1.0.162')
+            self.assertEqual(v,'1.0.163')
             content=(packaged/'modules/termux_setup.sh').read_text()
             self.assertIn('Ativar Fish automaticamente nas novas sessões?',content)
             self.assertIn('fish=skipped',content)

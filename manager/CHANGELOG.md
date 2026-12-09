@@ -1,3 +1,7 @@
+## Manager 1.0.163 — 2026-12-09
+
+- Acompanha alpha.28: recuperação de falhas transitórias de rede no build Android. Sem mudanças de comportamento ou migração no Manager.
+
 ## v1.0.162 (2026-12-09)
 
 - Inicialização consulta os locales uma vez, preservando a escolha UTF-8 e o fallback anterior. Acompanha melhorias de estabilidade nativas do APK alpha.27. Sem migração ou alterações em configurações, projetos ou chaves SSH.

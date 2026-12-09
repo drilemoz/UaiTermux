@@ -58,6 +58,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            upstream/**/*.gradle*
+            upstream/**/gradle-wrapper.properties
+            upstream/**/gradle.properties
+            upstream/**/libs.versions.toml
 
       - name: Preparar Android SDK
         uses: android-actions/setup-android@v4
@@ -109,7 +115,7 @@ jobs:
           mkdir -p ../build-metadata
           printf 'Signing mode: %s\n' "$TM_SIGNING_MODE" > ../build-metadata/signing.txt
           chmod +x ./gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          bash ../custom/tools/gradle_retry.sh ./gradlew :app:assembleDebug --no-daemon --stacktrace --max-workers=2
           APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -type f | head -n 1)"
           test -n "$APK" && test -s "$APK"
           "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
