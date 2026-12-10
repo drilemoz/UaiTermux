@@ -1,3 +1,13 @@
+# Validação alpha.29 — 2026-12-09
+
+- Base alpha.28: manifesto SHA-256 conferido, Manager independente 1.0.163 idêntico ao incorporado (163 arquivos), 97 testes locais aprovados antes das mudanças.
+- Evidência do usuário: duas capturas de tela mostram Manager 1.0.163, cartões muito altos e botão Abrir terminal cortado. Não foi fornecido o log de compilação bem-sucedida da alpha.28.
+- Alpha.29: 99 testes unittest aprovados, incluindo dois novos testes estáticos sobre dimensões, disposição dos cartões, área segura, rolagem e rodapé fixo. Não são testes de renderização Android.
+- 156 scripts Bash passaram em bash -n; 162 hashes do Manager conferidos. Instalador Java com stubs e ZIP real 1.0.163 para 1.0.164: preservação de chave fictícia, configuração, projeto, tema e módulo editado aprovada.
+- O APK precisa ser compilado no GitHub Actions e testado no aparelho, inclusive com navegação por botões/gestos, escala de fonte e rotação. Nenhuma alteração remota ou inclusão de Secrets.
+
+---
+
 # Validação alpha.28 — 2026-12-09
 
 - Base alpha.27: 233 arquivos; Manager 1.0.162: 163 arquivos. CRC, SHA-256 e identidade dos Managers conferidos; 92 testes aprovados antes das alterações.

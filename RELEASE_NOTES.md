@@ -1,3 +1,13 @@
+# Uai Termux | 0.1.0-alpha.29
+
+## Alpha.29 — Início compacto e área segura do Android
+
+- Uai Termux 0.1.0-alpha.29, Manager 1.0.164, BUILD_NUMBER=29, versionCode 118029, SDK 36.
+- Capturas reais da alpha.28 mostram cartões altos, margens de diálogo e botão Abrir terminal cortado pela navegação do Android.
+- Janela nativa não flutuante, respeitando barras do sistema e recortes por WindowInsets no Android 11+; cabeçalho e botão do terminal fora da rolagem.
+- Cartões horizontais com ícones de 20 dp, alturas mínimas de 56 dp com descrição e 48 dp sem descrição, textos menores sem truncamento forçado, menos espaçamento e colunas adaptadas ao tamanho da fonte.
+- Mantidos os onze atalhos, preferências, menu clássico, assinatura, atualizador e sessões existentes. Manager incrementado sem mudança funcional. Validação visual em aparelho e compilação completa desta versão pendentes.
+
 # Uai Termux | 0.1.0-alpha.28
 
 ## Alpha.28 — Correção do GitHub Actions (HTTP 429)

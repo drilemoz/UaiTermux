@@ -121,14 +121,14 @@ public class UpgradeBundle {
   File files=new File(a[0]),home=new File(files,"home");new File(files,"usr/bin").mkdirs();home.mkdirs();
   File manager=new File(home,"scripts/manager/manager.sh"),core=new File(home,"scripts/manager/modules/core.sh");
   TermuxManagerBundle.install(new Context(files,new AssetManager(new File(a[1]))));
-  if(!get(manager).contains("MANAGER_VERSION=\"1.0.162\""))throw new AssertionError("base not installed");
+  if(!get(manager).contains("MANAGER_VERSION=\"1.0.163\""))throw new AssertionError("base not installed");
   put(core,get(core)+"\n# custom local edit\n");
   String custom=get(core);
   String[][] personal={{".ssh/test_key","fixture only"},{"Painel/.manager.conf","LOG_MAX_MB=8\n"},{"Painel/projetos/site/index.html","site fixture"},{"scripts/manager/custom.txt","custom data"},{".termux/colors.properties","background=#123456\n"}};
   for(String[] v:personal)put(new File(home,v[0]),v[1]);
   Context next=new Context(files,new AssetManager(new File(a[2])));
   TermuxManagerBundle.install(next);TermuxManagerBundle.install(next);
-  if(!get(manager).contains("MANAGER_VERSION=\"1.0.163\""))throw new AssertionError("upgrade did not occur");
+  if(!get(manager).contains("MANAGER_VERSION=\"1.0.164\""))throw new AssertionError("upgrade did not occur");
   if(!get(core).equals(custom))throw new AssertionError("edited module lost");
   for(String[] v:personal)if(!get(new File(home,v[0])).equals(v[1]))throw new AssertionError(v[0]);
   System.out.println("JAVA_REAL_MANAGER_UPGRADE_OK");
@@ -196,11 +196,11 @@ public class UpgradeBundle {
             for name, data in content.items():
                 if name != 'modules/core.sh':
                     assert (installed/name).read_bytes() == data, name
-            print('JAVA_REAL_MANAGER_UPGRADE_OK: actual 1.0.162 → 1.0.163; managed files, fixture key, configuration, project and edited module verified')
+            print('JAVA_REAL_MANAGER_UPGRADE_OK: actual 1.0.163 → 1.0.164; managed files, fixture key, configuration, project and edited module verified')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--previous-manager', type=Path, help='Optional alpha.27 Manager ZIP for real-source upgrade regression')
+    parser.add_argument('--previous-manager', type=Path, help='Optional alpha.28 Manager ZIP for real-source upgrade regression')
     main(parser.parse_args().previous_manager)
 

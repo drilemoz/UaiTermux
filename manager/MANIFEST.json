@@ -1,21 +1,21 @@
 {
-  "version": "1.0.163",
+  "version": "1.0.164",
   "developer": "Adriedson Aparecido Lemos",
   "release": {
-    "tag": "v1.0.163",
-    "title": "Uai Termux — Manager 1.0.163",
-    "asset": "TermuxManager-v1.0.163.zip",
+    "tag": "v1.0.164",
+    "title": "Uai Termux — Manager 1.0.164",
+    "asset": "TermuxManager-v1.0.164.zip",
     "integrity": "MANIFEST.json",
-    "version": "1.0.163"
+    "version": "1.0.164"
   },
   "files": {
     ".updates/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "CHANGELOG.md": "3384ef16bade6d9f6a0e4d7c70520ae98a9d9255a37ffb00647e05ad3ab5a7c3",
-    "README.md": "d2986bdc3e84eefc38d863e520666d2f1ba43751abfce8faff0068d5348a9825",
+    "CHANGELOG.md": "70cd85f875e23d8f41e0ef5afe5830ed74435dc1d7cc3adb4c396517b78d5c71",
+    "README.md": "aab12b6dc722e1505be7a304501f05142cb903aaea1fa7fb50a525db0372edea",
     "RELEASE_STANDARD.md": "4eb936e5a3a5149f8baac810be73f510496535ce7a16dedc08cdd63c54bfca58",
     "config/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "install.sh": "a23c9f3b4825f0fe3e2f0c622ed5c9f29809d1ee30f454b5303b65015f65e8f9",
-    "manager.sh": "17110d5b777edfea8dc8a0148d58865b01d2e9fd1927bd7ac9f8698d08e3e647",
+    "manager.sh": "b05d49d653a0077b75b415878ccca74d63f52fe0ffa113cadfd862200c6bb8f0",
     "modules/app.sh": "66972b116e517b198122f6af4714828deb59fdc8a295ef46b3301461cea2701f",
     "modules/commands_favorites.sh": "7a3203d3c3a57f9cc83a44a5616c22e8b68a8ae0874b2b003afa4d0844b17c8b",
     "modules/config.sh": "0ae1f3b82c9007a288a778e70597901e50d5d0ffda5b6f4a49155273a7fa0ece",

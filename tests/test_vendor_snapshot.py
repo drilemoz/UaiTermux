@@ -8,7 +8,7 @@ class ManagerSourceTests(unittest.TestCase):
     def test_manifest(self):
         folder=ROOT/'manager'
         m=validate_manager(folder)
-        self.assertEqual(m['version'],'1.0.163')
+        self.assertEqual(m['version'],'1.0.164')
         self.assertEqual(len(m['files']),162)
     def test_all_source_files_declared(self):
         folder=ROOT/'manager'

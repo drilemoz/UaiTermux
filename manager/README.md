@@ -1,3 +1,7 @@
+## Manager 1.0.164 — 2026-12-09
+
+- Acompanha alpha.29: correção do início gráfico no APK. Sem migração ou mudanças funcionais no Manager.
+
 # Uai Termux — componente Manager
 
 ## Manager 1.0.163 — 2026-12-09

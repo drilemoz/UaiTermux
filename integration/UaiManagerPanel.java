@@ -28,17 +28,17 @@ import android.widget.ProgressBar;
 public final class UaiManagerPanel {
     private UaiManagerPanel() {}
     private static final String[][] ACTIONS = {
-        {"Iguatama Online", "Atualizar e verificar o site", "iguatama"},
+        {"Iguatama Online", "Atualizar site", "iguatama"},
         {"AL Sistemas", "Gerenciar o servidor", "alsistemas"},
-        {"Acesso ao servidor", "Configurar este celular ou autorizar outro", "ssh"},
-        {"Meus projetos", "Abrir, importar e organizar", "projetos"},
-        {"Aplicativos em execução", "Acompanhar seus projetos", "execucao"},
-        {"Meus arquivos", "Abrir o explorador", "arquivos"},
+        {"Acesso ao servidor", "Configurar ou autorizar", "ssh"},
+        {"Meus projetos", "Abrir e importar", "projetos"},
+        {"Em execução", "Monitorar projetos", "execucao"},
+        {"Meus arquivos", "Explorar arquivos", "arquivos"},
         {"Atualizações", "Aplicativo e Manager", "atualizacoes"},
-        {"Ferramentas", "Pacotes e diagnóstico", "ferramentas"},
-        {"Configurações", "Preferências do Manager", "configuracoes"},
-        {"Preciso de ajuda", "Resolver problemas", "ajuda"},
-        {"Menu completo", "Abrir o Manager no terminal", "inicio"}
+        {"Ferramentas", "Pacotes e testes", "ferramentas"},
+        {"Configurações", "Preferências", "configuracoes"},
+        {"Ajuda", "Resolver problemas", "ajuda"},
+        {"Menu completo", "Manager clássico", "inicio"}
     };
 
     private static int dp(TermuxActivity a, int n) {
@@ -77,7 +77,7 @@ public final class UaiManagerPanel {
         return true;
     }
 
-    private static TextView homeText(TermuxActivity a, String text, int sp, boolean bold) {
+    private static TextView homeText(android.content.Context a, String text, int sp, boolean bold) {
         TextView view = new TextView(a);
         view.setText(text);
         view.setTextSize(sp);
@@ -86,8 +86,8 @@ public final class UaiManagerPanel {
     }
 
     private static void homeSection(TermuxActivity a, LinearLayout body, String label) {
-        TextView heading = homeText(a, label, 17, true);
-        heading.setPadding(0, dp(a, 14), 0, dp(a, 6));
+        TextView heading = homeText(body.getContext(), label, 14, true);
+        heading.setPadding(dp(a,3), dp(a, 8), 0, dp(a, 3));
         body.addView(heading);
     }
 
@@ -105,33 +105,40 @@ public final class UaiManagerPanel {
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 body.addView(row, new LinearLayout.LayoutParams(-1, -2));
             }
-            LinearLayout tile = new LinearLayout(a);
-            tile.setOrientation(LinearLayout.VERTICAL);
-            tile.setPadding(dp(a,12), dp(a,12), dp(a,12), dp(a,12));
-            tile.setMinimumHeight(dp(a, descriptions ? 104 : icons ? 80 : 48));
-            TextView title = homeText(a, action[0], 16, true);
+            android.content.Context context = dialog.getContext();
+            LinearLayout tile = new LinearLayout(context);
+            tile.setOrientation(LinearLayout.HORIZONTAL);
+            tile.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            tile.setPadding(dp(a,8), dp(a,6), dp(a,8), dp(a,6));
+            tile.setMinimumHeight(dp(a, descriptions ? 56 : 48));
+            TextView title = homeText(context, action[0], 14, true);
             int textColor = title.getCurrentTextColor();
             android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
             surface.setColor((textColor & 0x00ffffff) | 0x0c000000);
-            surface.setCornerRadius(dp(a, 12));
-            surface.setStroke(dp(a, 1), (textColor & 0x00ffffff) | 0x24000000);
+            surface.setCornerRadius(dp(a, 9));
+            surface.setStroke(dp(a, 1), (textColor & 0x00ffffff) | 0x20000000);
             tile.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf((textColor & 0x00ffffff) | 0x30000000), surface, null));
             if (icons) {
-                android.widget.ImageView icon = new android.widget.ImageView(a);
+                android.widget.ImageView icon = new android.widget.ImageView(context);
                 icon.setImageResource(HOME_ICONS[index]);
                 icon.setColorFilter(textColor);
-                tile.addView(icon, new LinearLayout.LayoutParams(dp(a,26), dp(a,26)));
+                LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(a,20), dp(a,20));
+                iconParams.setMarginEnd(dp(a,6));
+                tile.addView(icon, iconParams);
             }
-            title.setPadding(0, dp(a,5), 0, dp(a,3));
-            tile.addView(title);
+            LinearLayout labels = new LinearLayout(context);
+            labels.setOrientation(LinearLayout.VERTICAL);
+            // Let text wrap naturally at larger accessibility font sizes; never truncate a route.
+            labels.addView(title, new LinearLayout.LayoutParams(-1,-2));
             if (descriptions)
-                tile.addView(homeText(a, action[1], 13, false));
+                labels.addView(homeText(context, action[1], 12, false), new LinearLayout.LayoutParams(-1,-2));
+            tile.addView(labels, new LinearLayout.LayoutParams(0,-2,1));
             tile.setContentDescription(action[0] + ". " + action[1]);
             tile.setFocusable(true);
             tile.setOnClickListener(v -> navigate(a, client, dialog, action[2]));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            lp.setMargins(dp(a,3), dp(a,3), dp(a,3), dp(a,3));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+            lp.setMargins(dp(a,2), dp(a,2), dp(a,2), dp(a,2));
             row.addView(tile, lp);
             if (i == indices.length - 1 && (i + 1) % columns != 0) {
                 for (int j = (i + 1) % columns; j < columns; j++)
@@ -142,55 +149,89 @@ public final class UaiManagerPanel {
 
     public static void show(TermuxActivity activity, TermuxTerminalSessionActivityClient client) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
-        android.app.Dialog dialog = new android.app.Dialog(activity);
+        // A non-floating window avoids the platform dialog's inset background and height cap.
+        boolean dark = (activity.getResources().getConfiguration().uiMode
+            & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+            == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        android.app.Dialog dialog = new android.app.Dialog(activity, dark
+            ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        LinearLayout shell = new LinearLayout(activity);
+        android.content.Context context = dialog.getContext();
+        LinearLayout shell = new LinearLayout(context);
         shell.setOrientation(LinearLayout.VERTICAL);
-        shell.setPadding(dp(activity,16), dp(activity,12), dp(activity,16), dp(activity,8));
-        TextView title = homeText(activity, "Uai Termux", 26, true);
+        int background = dark ? 0xff121212 : 0xfffafafa;
+        shell.setBackgroundColor(background);
+        int horizontal = dp(activity,10), top = dp(activity,6), bottom = dp(activity,4);
+        shell.setPadding(horizontal, top, horizontal, bottom);
+        TextView title = homeText(context, "Uai Termux", 21, true);
         shell.addView(title);
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setFillViewport(true);
+        ScrollView scroll = new ScrollView(context);
+        scroll.setFillViewport(false);
         shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout body = new LinearLayout(activity);
+        LinearLayout body = new LinearLayout(context);
         body.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(body);
-        body.addView(homeText(activity, "O que você quer fazer hoje?", 15, false));
+        scroll.addView(body, new android.widget.FrameLayout.LayoutParams(-1,-2));
         String version = managerVersion(activity);
         boolean busy = nativeBusy() || new File(activity.getFilesDir(), "home/Painel/.manager.lock").exists();
-        TextView status = homeText(activity, busy ? "Manager em uso — volte ao terminal para continuar."
+        TextView status = homeText(context, busy ? "Manager em uso — volte ao terminal para continuar."
             : version == null ? "Manager ainda não identificado." : "Manager " + version, 13, false);
-        status.setPadding(0, dp(activity,8), 0, dp(activity,4));
+        status.setPadding(0, dp(activity,3), 0, dp(activity,2));
         body.addView(status);
         int width = activity.getResources().getConfiguration().screenWidthDp;
         float font = activity.getResources().getConfiguration().fontScale;
-        int columns = width >= 600 && font <= 1.2f ? 3 : width >= 360 && font <= 1.3f ? 2 : 1;
+        int columns = width >= 600 && font <= 1.2f ? 3 : width >= 340 && font <= 1.25f ? 2 : 1;
         homeSection(activity, body, "Acesso rápido");
         homeCards(activity, client, dialog, body, columns, 3, 5, 6, 2);
         homeSection(activity, body, "Servidores");
         homeCards(activity, client, dialog, body, columns, 0, 1);
         homeSection(activity, body, "Gerenciar");
         homeCards(activity, client, dialog, body, columns, 4, 7, 8, 9, 10);
-        android.widget.Switch startup = new android.widget.Switch(activity);
-        startup.setText("Mostrar início em novas sessões do aplicativo");
+        android.widget.Switch startup = new android.widget.Switch(context);
+        startup.setText("Abrir início automaticamente");
         startup.setMinHeight(dp(activity,48));
         android.content.SharedPreferences prefs = activity.getSharedPreferences(HOME_PREFS, 0);
         startup.setChecked(prefs.getBoolean(START_HOME, true));
         startup.setOnCheckedChangeListener((button, checked) -> prefs.edit().putBoolean(START_HOME, checked).apply());
         body.addView(startup);
-        body.addView(homeText(activity, "Ao abrir o aplicativo sem sessões existentes, o início será exibido. Algumas ferramentas ainda usam o terminal.", 13, false));
-        Button terminal = new Button(activity);
+        body.addView(homeText(context, "Somente ao iniciar sem sessões abertas. Algumas ferramentas usam o terminal.", 12, false));
+        Button terminal = new Button(context);
         terminal.setAllCaps(false);
         terminal.setText("Abrir terminal");
         terminal.setMinHeight(dp(activity,48));
         terminal.setOnClickListener(v -> dialog.dismiss());
         shell.addView(terminal, new LinearLayout.LayoutParams(-1,-2));
-        dialog.setContentView(shell);
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-            dialog.getWindow().setLayout(-1, -1);
+        dialog.setContentView(shell, new ViewGroup.LayoutParams(-1,-1));
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(background));
+            window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+            // Handle both gesture and three-button navigation, including enforced edge-to-edge.
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                window.setDecorFitsSystemWindows(false);
+                window.setStatusBarColor(background);
+                window.setNavigationBarColor(background);
+                shell.setOnApplyWindowInsetsListener((view, insets) -> {
+                    android.graphics.Insets safe = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout());
+                    view.setPadding(horizontal + safe.left, top + safe.top,
+                        horizontal + safe.right, bottom + safe.bottom);
+                    return insets;
+                });
+            }
         }
+        dialog.show();
+        if (window != null) {
+            window.setLayout(-1, -1);
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsetsController controller = window.getInsetsController();
+                if (controller != null) {
+                    int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    controller.setSystemBarsAppearance(dark ? 0 : mask, mask);
+                }
+            }
+        }
+        shell.requestApplyInsets();
     }
 
     private static void navigate(TermuxActivity activity, TermuxTerminalSessionActivityClient client,

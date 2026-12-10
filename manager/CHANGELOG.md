@@ -1,3 +1,7 @@
+## Manager 1.0.164 — 2026-12-09
+
+- Acompanha alpha.29: correção do início gráfico no APK. Sem migração ou mudanças funcionais no Manager.
+
 ## Manager 1.0.163 — 2026-12-09
 
 - Acompanha alpha.28: recuperação de falhas transitórias de rede no build Android. Sem mudanças de comportamento ou migração no Manager.
