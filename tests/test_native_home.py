@@ -46,12 +46,12 @@ menu.add(Menu.NONE, CONTEXT_MENU_SETTINGS_ID, Menu.NONE, R.string.action_open_se
     def test_startup_respects_operation_and_preserves_login(self):
         startup = self.java.split('public static boolean startHome(', 1)[1].split('private static TextView homeText', 1)[0]
         for guard in ['isFinishing()', 'isDestroyed()', '!a.isVisible()', 'client == null',
-                      'getBoolean(START_HOME, true)', 'Painel/.manager.lock', 'getTermuxSessionsSize() != 0',
+                      'getBoolean(START_HOME, true)', 'getTermuxSessionsSize() != 0',
                       '!env.canExecute() || !login.canExecute()', 'session == null']:
             self.assertIn(guard, startup)
         self.assertIn('new String[] {"TERMUX_MANAGER_DISABLE_AUTOSTART=1", login.getAbsolutePath()}', startup)
         self.assertIn('getDefaultWorkingDirectory()', startup)
-        self.assertLess(startup.index('Painel/.manager.lock'), startup.index('service.createTermuxSession'))
+        self.assertIn('nativeBusy()',startup)
         for forbidden in ['delete(', 'finishIfRunning(', 'FileOutputStream', 'Runtime.getRuntime()', '.bash_profile', 'authorized_keys']:
             self.assertNotIn(forbidden, startup)
 
@@ -62,7 +62,7 @@ menu.add(Menu.NONE, CONTEXT_MENU_SETTINGS_ID, Menu.NONE, R.string.action_open_se
         self.assertIn('scroll, new LinearLayout.LayoutParams(-1, 0, 1)', home)
         self.assertIn('shell.addView(terminal', home)
         self.assertIn('terminal.setOnClickListener(v -> dialog.dismiss())', home)
-        self.assertIn('putBoolean(START_HOME, checked).apply()', home)
+        self.assertNotIn('Abrir início automaticamente', home)
         self.assertNotIn('createTermuxSession', home)
         self.assertNotIn('fetch()', home)
 

@@ -27,20 +27,20 @@ final class UaiSshNative {
     private static boolean alive(TermuxActivity a) { return !a.isFinishing() && !a.isDestroyed(); }
     private static int dp(Context a, int n) { return Math.round(n * a.getResources().getDisplayMetrics().density); }
     private static LinearLayout body(TermuxActivity a) {
-        LinearLayout l = new LinearLayout(a); l.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout l = new LinearLayout(UaiManagerPanel.pageContext(a)); l.setOrientation(LinearLayout.VERTICAL);
         l.setPadding(dp(a,16),dp(a,8),dp(a,16),dp(a,12)); return l;
     }
-    private static ScrollView scroll(TermuxActivity a, LinearLayout l) { ScrollView s = new ScrollView(a); s.addView(l); return s; }
+    private static ScrollView scroll(TermuxActivity a, LinearLayout l) { ScrollView s = new ScrollView(UaiManagerPanel.pageContext(a)); s.addView(l); return s; }
     private static TextView text(TermuxActivity a, LinearLayout l, String value) {
-        TextView t = new TextView(a); t.setText(value); t.setPadding(0,dp(a,8),0,dp(a,8)); l.addView(t); return t;
+        TextView t = new TextView(UaiManagerPanel.pageContext(a)); t.setText(value); t.setPadding(0,dp(a,8),0,dp(a,8)); l.addView(t); return t;
     }
     private static void button(TermuxActivity a, LinearLayout l, String label, Runnable action) {
-        Button b = new Button(a); b.setAllCaps(false); b.setText(label); b.setMinHeight(dp(a,48));
+        Button b = new Button(UaiManagerPanel.pageContext(a)); b.setAllCaps(false); b.setText(label); UaiManagerPanel.styleButton(a,b);
         l.addView(b,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
         b.setOnClickListener(v -> action.run());
     }
     private static EditText field(TermuxActivity a, LinearLayout l, String hint, String value, int max) {
-        text(a,l,hint); EditText e = new EditText(a); e.setSingleLine(true); e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        text(a,l,hint); EditText e = new EditText(UaiManagerPanel.pageContext(a)); e.setSingleLine(true); e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(max)});
         e.setText(value); l.addView(e); return e;
     }
@@ -54,8 +54,8 @@ final class UaiSshNative {
     static void show(TermuxActivity a, Runnable back, Runnable classic) {
         if (!alive(a)) return;
         LinearLayout l = body(a); text(a,l,"Iguatama Online e AL Sistemas compartilham o acesso. Nenhuma conexão é iniciada ao abrir esta tela.");
-        AlertDialog d = new AlertDialog.Builder(a).setTitle("Acesso ao servidor").setView(scroll(a,l))
-            .setNegativeButton("Voltar",(v,w)->back.run()).create();
+        AlertDialog d = UaiManagerPanel.pageBuilder(a).setTitle("Acesso ao servidor").setView(scroll(a,l))
+            .setNegativeButton("Voltar",(v,w)->back.run()).setOnCancelListener(v->back.run()).create();
         Runnable home = () -> show(a,back,classic);
         button(a,l,"Gerar pedido neste celular",()->confirm(a,"Preparar acesso","Será reutilizada a chave existente ou criada uma chave ED25519 sem senha, na área privada. Proteja o celular com bloqueio de tela. O acesso será testado.",()->{d.dismiss(); execute(a,"request","",home);}));
         button(a,l,"Autorizar outro celular",()->{d.dismiss(); run(a,"status","",r->{if (r.endpoint()==null) result(a,r,home); else authorize(a,r.endpoint(),home);},home);});
@@ -66,7 +66,7 @@ final class UaiSshNative {
         button(a,l,"Instalar ferramenta SSH",()->confirm(a,"Instalar OpenSSH","Instala a ferramenta oficial pelo gerenciador de pacotes do Termux. Requer internet. Não feche o aplicativo durante a operação.",()->{d.dismiss();execute(a,"install","",home);}));
         button(a,l,"Perdi o celular antigo",()->message(a,"Recuperar acesso","Se tiver uma chave autorizada, restaure-a na área privada e selecione em Servidor e chave existente. Caso contrário, recupere o acesso pelo console oficial da AWS (EC2 Instance Connect ou Session Manager, se disponíveis). O aplicativo não pode liberar acesso sozinho. Nunca ignore alertas de identidade do servidor."));
         button(a,l,"Assistente clássico no terminal",()->{d.dismiss(); classic.run();});
-        d.show();
+        UaiManagerPanel.showPage(a,d);
     }
     private static void paste(TermuxActivity a, EditText field) {
         ClipboardManager cm = (ClipboardManager)a.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -78,25 +78,25 @@ final class UaiSshNative {
         LinearLayout l=body(a); text(a,l,"Servidor: "+endpoint+"\nAutorize apenas um celular seu, após receber o pedido diretamente dele.");
         EditText code=field(a,l,"Pedido UAI-PEDIDO1","",512); button(a,l,"Colar pedido",()->paste(a,code));
         EditText name=field(a,l,"Nome do celular (letras, números, hífen)","Novo-celular",40);
-        AlertDialog d=new AlertDialog.Builder(a).setTitle("Autorizar celular").setView(scroll(a,l)).setNegativeButton("Voltar",(v,w)->back.run()).create();
+        AlertDialog d=UaiManagerPanel.pageBuilder(a).setTitle("Autorizar celular").setView(scroll(a,l)).setNegativeButton("Voltar",(v,w)->back.run()).setOnCancelListener(v->back.run()).create();
         button(a,l,"Conferir e autorizar",()->{
             try {
                 String request=UaiSshCode.request(code.getText().toString()), n=name.getText().toString().trim();
                 if (!n.matches("[A-Za-z0-9_-]{1,40}")) throw new IllegalArgumentException();
                 confirm(a,"Conceder acesso ao servidor","Celular: "+n+"\nServidor: "+endpoint+"\nChave pública: "+UaiSshCode.fingerprint(request.split(" ")[1])+"\nO celular poderá administrar o servidor com as permissões da conta SSH. Confirme somente se reconhece a origem.",()->{d.dismiss();execute(a,"authorize",request+"\n"+n+"\n"+endpoint+"\n",back);});
             } catch (IllegalArgumentException e) { message(a,"Pedido inválido","Cole o código completo e informe um nome válido."); }
-        }); d.show();
+        }); UaiManagerPanel.showPage(a,d);
     }
     private static void finish(TermuxActivity a, Runnable back) {
         LinearLayout l=body(a); text(a,l,"Cole a autorização enviada diretamente pelo celular que já tem acesso.");
         EditText code=field(a,l,"Código UAI-OK1","",512); button(a,l,"Colar autorização",()->paste(a,code));
-        AlertDialog d=new AlertDialog.Builder(a).setTitle("Concluir autorização").setView(scroll(a,l)).setNegativeButton("Voltar",(v,w)->back.run()).create();
+        AlertDialog d=UaiManagerPanel.pageBuilder(a).setTitle("Concluir autorização").setView(scroll(a,l)).setNegativeButton("Voltar",(v,w)->back.run()).setOnCancelListener(v->back.run()).create();
         button(a,l,"Conferir e testar",()->{
             try {
                 String reply=UaiSshCode.reply(code.getText().toString()); String[] p=reply.split(" ");
                 confirm(a,"Confiar neste servidor","Servidor: "+p[2]+"@"+p[1]+":"+p[3]+"\nIdentidade: "+UaiSshCode.fingerprint(p[5])+"\nConfirme apenas se recebeu o código diretamente do celular autorizado. A identidade será verificada e registros divergentes serão preservados.",()->{d.dismiss();execute(a,"finish",reply+"\n",back);});
             } catch (IllegalArgumentException e) { message(a,"Autorização inválida","Cole o código UAI-OK1 completo."); }
-        }); d.show();
+        }); UaiManagerPanel.showPage(a,d);
     }
     private static void configure(TermuxActivity a, Result r, Runnable back) {
         LinearLayout l=body(a); String[] p=r.status();
@@ -106,14 +106,14 @@ final class UaiSshNative {
         EditText port=field(a,l,"Porta",p==null?"22":p[3],5); port.setInputType(InputType.TYPE_CLASS_NUMBER);
         EditText key=field(a,l,"Nome do arquivo na pasta SSH",r.keyName(),120);
         for(String candidate:r.keys()) button(a,l,"Selecionar "+candidate,()->key.setText(candidate));
-        AlertDialog d=new AlertDialog.Builder(a).setTitle("Servidor e chave").setView(scroll(a,l)).setNegativeButton("Voltar",(v,w)->back.run()).create();
+        AlertDialog d=UaiManagerPanel.pageBuilder(a).setTitle("Servidor e chave").setView(scroll(a,l)).setNegativeButton("Voltar",(v,w)->back.run()).setOnCancelListener(v->back.run()).create();
         button(a,l,"Salvar configuração",()->{
             try {
                 String hs=h.getText().toString().trim(),us=u.getText().toString().trim(),ps=port.getText().toString().trim(),ks=UaiSshCode.keyName(key.getText().toString().trim());
                 if(!UaiSshCode.endpoint(hs,us,ps)) throw new IllegalArgumentException();
                 confirm(a,"Salvar acesso","Servidor: "+us+"@"+hs+":"+ps+"\nChave: "+ks+"\nA configuração é compartilhada pelos dois serviços. Teste a conexão depois de salvar.",()->{d.dismiss();execute(a,"configure",hs+"\n"+us+"\n"+ps+"\n"+ks+"\n",back);});
             } catch(IllegalArgumentException e) { message(a,"Dados inválidos","Confira o endereço, usuário, porta e nome do arquivo de chave."); }
-        }); d.show();
+        }); UaiManagerPanel.showPage(a,d);
     }
     private interface Done { void accept(Result r); }
     private static final class Result {

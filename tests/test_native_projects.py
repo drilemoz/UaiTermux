@@ -20,11 +20,19 @@ class NativeProjectsTests(unittest.TestCase):
             self.assertEqual(set(home.rglob('*')),before)
             data=r.stdout.decode().split('\0')
             self.assertEqual(dict(zip(data[::2],data[1::2])),{str(projects/'Meu Site'):'Meu Site',str(projects/'Projeto $(echo NAO)'):'Projeto $(echo NAO)'})
-    def test_list_refuses_active_manager(self):
+    def test_list_allows_readonly_while_active_manager(self):
         with tempfile.TemporaryDirectory() as tmp:
-            home=Path(tmp); self.fixture(home); (home/'Painel/.manager.lock').mkdir()
+            home=Path(tmp); self.fixture(home); lock=home/'Painel/.manager.lock'; lock.mkdir(); (lock/'pid').write_text("1234"); before=set(home.rglob("*"))
             r=subprocess.run(['bash','manager/manager.sh','--listar-projetos-nativo'],cwd=ROOT,env=dict(os.environ,HOME=tmp),capture_output=True,timeout=10)
-            self.assertEqual(r.returncode,3); self.assertEqual(r.stdout,b'')
+            self.assertEqual(r.returncode,0,r.stderr); self.assertIn(b'Meu Site',r.stdout); self.assertEqual(set(home.rglob('*')),before); self.assertEqual((lock/'pid').read_text(),'1234')
+    def test_list_refuses_pending_update(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            home=Path(tmp)/"home"; self.fixture(home)
+            manager=Path(tmp)/"manager"; shutil.copytree(ROOT/"manager",manager)
+            (manager/".updates/.pending-update").touch()
+            r=subprocess.run(["bash",str(manager/"manager.sh"),"--listar-projetos-nativo"],env=dict(os.environ,HOME=str(home)),capture_output=True,timeout=10)
+            self.assertEqual(r.returncode,3); self.assertEqual(r.stdout,b"")
     def test_selected_project_revalidated(self):
         with tempfile.TemporaryDirectory() as tmp:
             home=Path(tmp); projects=self.fixture(home)

@@ -45,6 +45,6 @@ if main --painel arquivos extra; then exit 1; fi
         self.assertEqual(r.returncode,0,r.stderr);self.assertEqual(r.stdout.strip(),'a b')
     def test_native_ui(self):
         s=(ROOT/'integration/UaiManagerPanel.java').read_text()
-        for marker in ['showFileRoots(activity, client)','UaiFileBrowser.list(root,current)','"uai-file-list"','Pesquisar nesta pasta','"1.0.155"','"arquivospasta",current.getPath()','dialog.isShowing()','Copiar, mover, renomear ou excluir nesta pasta','getExternalStorageDirectory()']:
+        for marker in ['showFileRoots(activity, client)','UaiFileBrowser.list(root,current)','"uai-file-list"','Pesquisar nesta pasta','"1.0.155"','"arquivospasta",current.getPath()','dialog.isShowing()','Mais operações no terminal','getExternalStorageDirectory()']:
             self.assertIn(marker,s)
         self.assertIn('Painel/.manager.lock',s)

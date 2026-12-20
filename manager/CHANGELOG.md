@@ -1,3 +1,7 @@
+## Manager 1.0.165 — 2026-12-20
+
+- Acompanha Uai Termux alpha.30. A consulta de projetos somente leitura pode funcionar enquanto existe o lock de uma sessão clássica, sem removê-lo. Consultas continuam recusadas se houver atualização pendente. Abertura de projetos revalida o caminho; alterações e operações interativas continuam protegidas.
+
 ## Manager 1.0.164 — 2026-12-09
 
 - Acompanha alpha.29: correção do início gráfico no APK. Sem migração ou mudanças funcionais no Manager.

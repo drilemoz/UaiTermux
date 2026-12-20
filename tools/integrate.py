@@ -248,6 +248,26 @@ def add_native_home_startup(source: str) -> str:
         });""", 'native home context menu')
 
 
+def add_native_home_return(source: str) -> str:
+    if "UaiManagerPanel.onRouteFinished(" in source:
+        raise RuntimeError("Native return already integrated")
+    anchor = "int index = service.getIndexOfSession(finishedSession);"
+    return replace_exact(source, anchor,
+        "com.termux.app.UaiManagerPanel.onRouteFinished(mActivity, this, finishedSession);\n        " + anchor,
+        "native return on session completion")
+
+
+def add_native_home_existing_sessions(source: str) -> str:
+    if "UaiManagerPanel.showOnLauncher(" in source:
+        raise RuntimeError("Native launcher already integrated")
+    anchor = "mTermuxTerminalSessionActivityClient.setCurrentSession(mTermuxTerminalSessionActivityClient.getCurrentStoredSessionOrLast());"
+    return replace_exact(source, anchor, anchor + """
+                if (!mIsActivityRecreated && mIsVisible && intent != null &&
+                    Intent.ACTION_MAIN.equals(intent.getAction()) && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+                    UaiManagerPanel.showOnLauncher(this, mTermuxTerminalSessionActivityClient);
+                }""", "native home with existing sessions")
+
+
 def integrate(upstream: Path, manager: Path, build_number: int) -> None:
     if build_number < 1 or build_number > 999:
         raise RuntimeError("build_number must be in the range 1..999")
@@ -267,6 +287,12 @@ def integrate(upstream: Path, manager: Path, build_number: int) -> None:
     home_activity = None
     if build_number >= 22:
         home_activity = add_native_home_startup(activity_path.read_text(encoding="utf-8"))
+
+    session_client_path = upstream / APP_JAVA / "terminal/TermuxTerminalSessionActivityClient.java"
+    home_return = None
+    if build_number >= 30:
+        home_activity = add_native_home_existing_sessions(home_activity)
+        home_return = add_native_home_return(session_client_path.read_text(encoding="utf-8"))
 
     # Calculate all patches and validate source anchors before touching upstream.
     extra_keys = add_sessions_button_to_extra_keys_java(extra_keys_path.read_text(encoding="utf-8"))
@@ -356,6 +382,8 @@ def integrate(upstream: Path, manager: Path, build_number: int) -> None:
         }
         if home_activity is not None:
             edits[activity_path] = home_activity
+        if home_return is not None:
+            edits[session_client_path] = home_return
         copies = {destination: ROOT / 'integration/TermuxManagerBundle.java',
                   upstream / ASSET: bundle,
                   upstream / LEGACY_INDEX_ASSET: legacy_index}

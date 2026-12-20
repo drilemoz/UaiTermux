@@ -1,3 +1,14 @@
+# Uai Termux | 0.1.0-alpha.30
+
+## Alpha.30 — Navegação gráfica integrada e correção do início
+
+- Uai Termux 0.1.0-alpha.30, Manager 1.0.165, BUILD_NUMBER=30, versionCode 118030, SDK 36.
+- Telas principais de arquivos, projetos, servidores, SSH, configurações e atualizações usam janelas nativas de página inteira, com rolagem, áreas seguras, tema do sistema, ações compactas e retorno pelo botão do Android. Confirmações e avisos continuam modais.
+- Início revisado: contraste, cartões com ícones coloridos, largura adaptativa, opção de abertura automática na configuração e terminal destacado. Opções avançadas de configuração recolhidas; ações de arquivos aparecem quando relevantes, e paginação desnecessária é ocultada.
+- Por padrão, o launcher pode abrir o painel mesmo com sessões existentes. Ao terminar com sucesso uma sessão criada pelo painel, ainda selecionada e visível, o aplicativo volta ao início após a limpeza normal do Termux. A preferência pode ser desligada. Erros, sessões em segundo plano, troca de sessão ou ausência de outra sessão não provocam troca automática. Não encerra operações.
+- A consulta de projetos é somente leitura mesmo com o Manager clássico aberto. Atualização pendente impede a consulta; operações de escrita, SSH, instalação e rotas clássicas mantêm seus bloqueios. O resultado é uma fotografia da listagem, não um snapshot transacional.
+- Assinatura, workflow, dados e rotas anteriores preservados. O código inclui apenas fontes, sem APK nem credenciais. Compilação Android e renderização em aparelho pendentes.
+
 ## 0.1.0-alpha.29 — 2026-12-09
 
 ## Alpha.29 — Início compacto e área segura do Android

@@ -1,3 +1,20 @@
+# Validação alpha.30 — 2026-12-20
+
+## Base e testes executados
+- ZIPs alpha.29 e Manager 1.0.164: CRC, SOURCE_SHA256SUMS e igualdade do Manager independente conferidos antes de editar. 99 testes aprovados na base com o compilador do runtime.
+- Alpha.30: 103 testes unittest aprovados; novos testes verificam consulta somente leitura com lock intacto, recusa de atualização pendente, janelas de página inteira, navegação e integração do callback. Inclui testes de Bash e Java isolados; a interface é verificada estaticamente.
+- Ambiente não possui executável javac nem ct.sym: foi usado o compilador jdk.compiler do Java 21 via módulo, com -source 8 -target 8 no lugar de --release 8, sem alterar os testes entregues. Não equivale à verificação da API Java 8 por --release 8. GitHub Actions continua usando JDK 17 e seus testes originais.
+- Teste Java do instalador com stubs Android e ZIP real anterior: atualização 1.0.164 → 1.0.165, verificação do conteúdo gerenciado, preservação de chave SSH fictícia, configuração, projeto, tema e módulo editado; ZIP malicioso/corrompido rejeitado.
+- 156 arquivos Bash passaram em bash -n; 162 hashes do Manager validados. Sintaxe Java analisada no nível 8 em todas as 10 classes de integração e em TermuxActivity e TermuxTerminalSessionActivityClient após aplicação dos patches nos arquivos reais do commit upstream fixado; não foi feita resolução das classes Android.
+- ZIPs finais conferidos por CRC, hashes e igualdade entre o Manager incorporado e independente. Nenhum arquivo da base removido, workflow e assinatura preservados.
+
+## Limitações e comportamento
+- Ainda não houve compilação completa do APK, instalação em Android 12–16 ou medição visual. A implementação reaproveita janelas nativas existentes, agora configuradas para página inteira; avisos e confirmações continuam diálogos modais. Tema acompanha o sistema. O retorno automático acontece quando uma sessão iniciada pelo painel conclui com exit 0 e permanece selecionada em primeiro plano; não troca após erro ou em segundo plano. A inicialização pelo launcher com sessão existente na conexão ao serviço usa a preferência de início gráfico; ao retomar a atividade já aberta, mantém a tela atual.
+- Se o Manager clássico anterior estiver aberto, consultas de projetos continuam possíveis, mas ações que exigem o lock continuam solicitando sair pelo menu 0. O código não remove bloqueios, não mata sessões nem executa SSH automaticamente.
+- Nenhuma alteração no GitHub ou AWS, nenhum segredo incluído. Compilar com os mesmos quatro Secrets permanentes, instalar por cima e testar no Moto G60. Validar fonte ampliada, rotação, navegação por gestos/botões, teclado, scroll, retorno gráfico e atualização sem perda de dados.
+
+---
+
 # Validação alpha.29 — 2026-12-09
 
 - Base alpha.28: manifesto SHA-256 conferido, Manager independente 1.0.163 idêntico ao incorporado (163 arquivos), 97 testes locais aprovados antes das mudanças.

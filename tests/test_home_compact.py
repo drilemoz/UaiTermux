@@ -14,7 +14,7 @@ class CompactHomeTests(unittest.TestCase):
             self.assertIn(part,self.cards)
         self.assertNotIn('setMaxLines',self.cards)
         self.assertNotIn('setEllipsize',self.cards)
-        self.assertIn('width >= 340 && font <= 1.25f ? 2 : 1',self.home)
+        self.assertIn('width >= 360 && font <= 1.15f ? 2 : 1',self.home)
 
     def test_window_insets_and_fixed_footer(self):
         for part in ['Theme_Material_NoActionBar','Theme_Material_Light_NoActionBar','setDecorFitsSystemWindows(false)','setOnApplyWindowInsetsListener','WindowInsets.Type.systemBars()','WindowInsets.Type.displayCutout()','bottom + safe.bottom','horizontal + safe.right','top + safe.top','shell.requestApplyInsets()', 'SDK_INT >= 30']:

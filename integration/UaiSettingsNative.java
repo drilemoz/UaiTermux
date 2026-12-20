@@ -36,28 +36,31 @@ final class UaiSettingsNative {
     private static final String[] TITLES = {"Aparência do Manager","Importação e caminhos","Execução de projetos","Comportamento e atualizações","GitHub"};
     private static boolean alive(TermuxActivity a){return !a.isFinishing()&&!a.isDestroyed();}
     private static int dp(Context a,int n){return Math.round(n*a.getResources().getDisplayMetrics().density);}
-    private static LinearLayout body(TermuxActivity a){LinearLayout l=new LinearLayout(a);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(a,16),dp(a,8),dp(a,16),dp(a,12));return l;}
-    private static ScrollView scroll(TermuxActivity a,LinearLayout l){ScrollView s=new ScrollView(a);s.addView(l);return s;}
-    private static void text(TermuxActivity a,LinearLayout l,String s){TextView v=new TextView(a);v.setText(s);v.setPadding(0,dp(a,8),0,dp(a,4));l.addView(v);}
-    private static void button(TermuxActivity a,LinearLayout l,String s,Runnable r){Button b=new Button(a);b.setText(s);b.setAllCaps(false);b.setMinHeight(dp(a,48));l.addView(b);b.setOnClickListener(v->r.run());}
-    private static Switch toggle(TermuxActivity a,LinearLayout l,String label,boolean value){Switch s=new Switch(a);s.setText(label);s.setChecked(value);s.setMinHeight(dp(a,48));l.addView(s);return s;}
+    private static LinearLayout body(TermuxActivity a){LinearLayout l=new LinearLayout(UaiManagerPanel.pageContext(a));l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(a,16),dp(a,8),dp(a,16),dp(a,12));return l;}
+    private static ScrollView scroll(TermuxActivity a,LinearLayout l){ScrollView s=new ScrollView(UaiManagerPanel.pageContext(a));s.addView(l);return s;}
+    private static void text(TermuxActivity a,LinearLayout l,String s){TextView v=new TextView(UaiManagerPanel.pageContext(a));v.setText(s);v.setPadding(0,dp(a,8),0,dp(a,4));l.addView(v);}
+    private static void button(TermuxActivity a,LinearLayout l,String s,Runnable r){Button b=new Button(UaiManagerPanel.pageContext(a));b.setText(s);b.setAllCaps(false);UaiManagerPanel.styleButton(a,b);l.addView(b);b.setOnClickListener(v->r.run());}
+    private static Switch toggle(TermuxActivity a,LinearLayout l,String label,boolean value){Switch s=new Switch(UaiManagerPanel.pageContext(a));s.setText(label);s.setChecked(value);s.setMinHeight(dp(a,48));l.addView(s);return s;}
     private static void message(TermuxActivity a,String title,String detail,Runnable back){if(alive(a))new AlertDialog.Builder(a).setTitle(title).setMessage(detail).setPositiveButton("OK",(d,w)->back.run()).setOnCancelListener(d->back.run()).show();}
     static void appearance(TermuxActivity a,Runnable back){
         if(!alive(a))return;
         SharedPreferences p=a.getSharedPreferences("uai_native_home",0);LinearLayout l=body(a);
         Switch start=toggle(a,l,"Abrir início gráfico automaticamente",p.getBoolean("start_home",true));
+        Switch autoReturn=toggle(a,l,"Voltar ao gráfico ao concluir",p.getBoolean("return_home",true));
         Switch icons=toggle(a,l,"Mostrar ícones nos cartões",p.getBoolean("home_icons",true));
         Switch desc=toggle(a,l,"Mostrar descrições nos cartões",p.getBoolean("home_descriptions",true));
         text(a,l,"A aparência será atualizada ao retornar ao início. O tema do terminal não será modificado.");
-        new AlertDialog.Builder(a).setTitle("Início do aplicativo").setView(scroll(a,l)).setNegativeButton("Cancelar",(d,w)->back.run())
-            .setPositiveButton("Salvar",(d,w)->{p.edit().putBoolean("start_home",start.isChecked()).putBoolean("home_icons",icons.isChecked()).putBoolean("home_descriptions",desc.isChecked()).apply();back.run();}).setOnCancelListener(d->back.run()).show();
+        AlertDialog screen=UaiManagerPanel.pageBuilder(a).setTitle("Início do aplicativo").setView(scroll(a,l)).setNegativeButton("Cancelar",(d,w)->back.run())
+            .setPositiveButton("Salvar",(d,w)->{p.edit().putBoolean("return_home",autoReturn.isChecked()).putBoolean("start_home",start.isChecked()).putBoolean("home_icons",icons.isChecked()).putBoolean("home_descriptions",desc.isChecked()).apply();back.run();}).setOnCancelListener(d->back.run()).create();
+        UaiManagerPanel.showPage(a,screen);
     }
     static void paths(TermuxActivity a,Runnable back){
         if(!alive(a))return;LinearLayout l=body(a);File home=new File(a.getFilesDir(),"home");
         text(a,l,"Painel: ~/Painel\nProjetos: ~/Painel/projetos\nBackups: ~/Painel/backups");
         text(a,l,"Esses caminhos são protegidos pelo Manager para preservar projetos e processos existentes. Escolha o destino padrão em Importação e caminhos.");
         File downloads=new File(home,"storage/downloads");text(a,l,"Atalho Downloads: "+(downloads.isDirectory()&&downloads.canRead()?"disponível":"não acessível; confira a permissão de armazenamento no Android"));
-        new AlertDialog.Builder(a).setTitle("Pastas e caminhos").setView(scroll(a,l)).setPositiveButton("Voltar",(d,w)->back.run()).setOnCancelListener(d->back.run()).show();
+        AlertDialog screen=UaiManagerPanel.pageBuilder(a).setTitle("Pastas e caminhos").setView(scroll(a,l)).setPositiveButton("Voltar",(d,w)->back.run()).setOnCancelListener(d->back.run()).create();
+        UaiManagerPanel.showPage(a,screen);
     }
     static void edit(TermuxActivity a,int group,Runnable back){
         if(group<0||group>=GROUPS.length)return;
@@ -71,16 +74,16 @@ final class UaiSettingsNative {
             String key=f[0], value=snap.values.get(key);if(value==null)throw new IllegalArgumentException();
             if(f[2].equals("bool")){Switch s=toggle(a,l,f[1],value.equals("true"));fields.put(key,()->Boolean.toString(s.isChecked()));}
             else if(f[2].equals("choice")){
-                text(a,l,f[1]);Spinner s=new Spinner(a);String[] choices=java.util.Arrays.copyOfRange(f,3,f.length);
+                text(a,l,f[1]);Spinner s=new Spinner(UaiManagerPanel.pageContext(a));String[] choices=java.util.Arrays.copyOfRange(f,3,f.length);
                 ArrayAdapter<String> adapter=new ArrayAdapter<>(a,android.R.layout.simple_spinner_item,choices);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(adapter);
                 int idx=java.util.Arrays.asList(choices).indexOf(value);if(idx<0)throw new IllegalArgumentException();s.setSelection(idx);s.setContentDescription(f[1]);l.addView(s);fields.put(key,()->String.valueOf(s.getSelectedItem()));
             }else{
-                text(a,l,f[1]);EditText e=new EditText(a);e.setSingleLine(true);e.setInputType(f[2].equals("number")?InputType.TYPE_CLASS_NUMBER:InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);e.setContentDescription(f[1]);e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(f[2].equals("number")?3:512)});e.setText(value);l.addView(e);fields.put(key,()->e.getText().toString());
+                text(a,l,f[1]);EditText e=new EditText(UaiManagerPanel.pageContext(a));e.setSingleLine(true);e.setInputType(f[2].equals("number")?InputType.TYPE_CLASS_NUMBER:InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);e.setContentDescription(f[1]);e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(f[2].equals("number")?3:512)});e.setText(value);l.addView(e);fields.put(key,()->e.getText().toString());
             }
         }
         if(group==1)text(a,l,"Substituir pode sobrescrever arquivos durante importações futuras. Mantenha Perguntar e confirmar cópia se tiver dúvidas.");
         text(a,l,"As mudanças valem na próxima abertura do Manager. Cancelar descarta os ajustes desta tela.");
-        AlertDialog d=new AlertDialog.Builder(a).setTitle(TITLES[group]).setView(scroll(a,l)).setNegativeButton("Cancelar",(v,w)->back.run()).setPositiveButton("Salvar",null).setOnCancelListener(v->back.run()).create();
+        AlertDialog d=UaiManagerPanel.pageBuilder(a).setTitle(TITLES[group]).setView(scroll(a,l)).setNegativeButton("Cancelar",(v,w)->back.run()).setPositiveButton("Salvar",null).setOnCancelListener(v->back.run()).create();
         d.setOnShowListener(v->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{
             StringBuilder input=new StringBuilder(snap.revision).append('\n');boolean changed=false;
             for(String[] f:GROUPS[group]){String key=f[0],value=fields.get(key).get();if(value.equals(snap.values.get(key)))continue;
@@ -90,7 +93,7 @@ final class UaiSettingsNative {
             if(!changed){d.dismiss();back.run();return;}
             Runnable save=()->{d.dismiss();run(a,"write",input.toString(),r->message(a,r.exit==0&&r.output.trim().equals("UAI-SETTINGS-SAVED")?"Preferências salvas":"Não foi possível salvar",r.exit==0&&r.output.trim().equals("UAI-SETTINGS-SAVED")?"Ajustes aplicados. Nenhum projeto ou chave foi alterado.":r.error,back),back);};
             if(group==1&&(!fields.get("CONFIRMAR_COPIA").get().equals("true")||fields.get("CONFLITO_PADRAO").get().equals("substituir")))new AlertDialog.Builder(a).setTitle("Revisar proteção de arquivos").setMessage("Essas preferências podem permitir sobrescritas sem revisão em importações futuras.").setNegativeButton("Cancelar",null).setPositiveButton("Confirmar",(x,y)->save.run()).show();else save.run();
-        }));d.show();
+        }));UaiManagerPanel.showPage(a,d);
     }
     private static boolean valid(String[] f,String v){
         if(v.length()>512||v.matches("(?s).*[\\p{Cntrl}\"].*"))return false;
